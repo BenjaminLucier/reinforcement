@@ -18,7 +18,8 @@ pub(crate) enum Target {
 }
 
 /// The settings the tabular methods share, and the loop that learns from them step by step.
-/// `MonteCarlo` shares the settings and the helpers below, but has its own loop.
+/// `MonteCarlo` and `NStepSarsa` share the settings and the helpers below, but have their own
+/// loops.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Settings {
     pub(crate) learning_rate: Schedule,

@@ -23,8 +23,9 @@ it got plus the value of what it will do next.
 `QLearning` works the same way, except for what it learns from: the reward it got plus the value
 of the best action in the next state, whichever action it goes on to take.
 
-`MonteCarlo` learns from whole episodes instead, once each is over: see
-[Monte Carlo](monte-carlo.md).
+`NStepSarsa` learns from the next n rewards before the value it reaches: see
+[n-step SARSA](n-step-sarsa.md). `MonteCarlo` learns from whole episodes instead, once each is
+over: see [Monte Carlo](monte-carlo.md).
 
 `ExpectedSarsa` learns from the reward it got plus the average value of the next state's actions,
 each counted as often as it would be taken there: the best one most of the time, and any of them

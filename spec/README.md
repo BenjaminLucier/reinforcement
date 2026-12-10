@@ -6,6 +6,7 @@ cover: [src]
 Reinforcement learning for Rust.
 
 - [Learning](learning.md): environments, the tabular methods and the policy they return
+- [n-step SARSA](n-step-sarsa.md): learning from the next n rewards, between SARSA and Monte Carlo
 - [Monte Carlo](monte-carlo.md): learning from whole episodes, once each is over
 - [Planning](planning.md): working out the best way to act from known rules
 - [Evaluating](evaluating.md): how well a policy does
