@@ -12,3 +12,4 @@ Reinforcement learning for Rust.
 - [Windy gridworld](windy-gridworld.md): a goal reached by overshooting it
 - [Random walk](random-walk.md): nothing to decide, and values known exactly
 - [Frozen lake](frozen-lake.md): a crossing where a step can slip sideways
+- [Taxi](taxi.md): a passenger to pick up and set down, in 500 states

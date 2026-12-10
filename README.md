@@ -38,6 +38,7 @@ Environments to try things on, in `reinforcement::environments`:
 - **`RandomWalk`**: a walk with nothing to decide, where what each state is worth is known
   exactly.
 - **`FrozenLake`**: a crossing between holes in the ice, where a step can slip sideways.
+- **`Taxi`**: a passenger to pick up and set down where they want to go.
 
 The same settings and seed give the same result on every machine. The only dependency is
 `thiserror`.
