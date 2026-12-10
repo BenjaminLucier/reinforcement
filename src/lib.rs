@@ -23,7 +23,9 @@
 //! [`Sarsa`], [`QLearning`], [`ExpectedSarsa`], [`NStepSarsa`] and [`MonteCarlo`] keep a value
 //! for every state and action they meet, in a [`QTable`], so they are for environments with few
 //! enough states to list.
-//! [`evaluate`] measures how well a policy does.
+//! [`evaluate`] measures how well a policy does. A
+//! [`Recorder`](environments::Recorder) records the episodes played through an environment, so
+//! learning can be watched as a learning curve.
 //!
 //! An environment whose rules can be read is a [`Model`]. [`ValueIteration`] and
 //! [`PolicyIteration`] [`Plan`] from it, working out the best way to act without acting.

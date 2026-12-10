@@ -8,20 +8,45 @@ Play a policy for a number of episodes and report how it did.
 
 ## How it works
 `evaluate` runs episodes of an environment, taking the policy's action in every state. An episode's
-return is its rewards added up. The report gives the mean return, how many episodes were played,
-and how many of them were truncated.
+return is its rewards added up. The report gives how many episodes were played, the mean return,
+how far the returns spread, the lowest and highest return, the mean number of steps in an episode,
+and how many episodes were truncated.
+
+The spread is the sample standard deviation of the returns. The standard error is that over the
+square root of the number of episodes: how far the mean might be from what the policy would get on
+average over endless episodes.
 
 ## Rules
 - The policy plays as it is: no random actions, and nothing is learned.
 - Returns are not discounted.
 - An episode is over when it is terminated or truncated. A truncated one counts towards the mean
-  with the rewards it got.
+  with the rewards it got, and its steps count towards the mean length.
+- The standard deviation divides by one less than the number of episodes. With one episode it and
+  the standard error are 0.
 - No episodes is refused.
 - A state where the episode isn't over and the environment lists no action, or the policy chooses
   none, is refused.
 - A reward that is NaN or infinite is refused.
-- The report prints as `mean return 0.977 over 10000 episodes`.
+- The report prints on one line, as `mean return 0.977 ± 0.002 over 10000 episodes, from -1.000
+  to 1.000, 3.4 steps on average`: the mean with its standard error, the range and the mean
+  length. Where episodes were truncated it ends with how many, as `, 12 truncated`.
 
 ## Not obvious
 The environment carries on from where learning left it, so for `TicTacToe` the games played are
 new ones, not the ones learned from.
+
+The spread is worked out as the returns come, by Welford's method, not from a sum of squares. Three
+returns of a billion and 1, 2 and 3 have a standard deviation of exactly 1 that way. Their squares
+are too large for a sum of them to keep the 1, 2 and 3. It uses only arithmetic and a square root,
+which are the same on every machine.
+
+The mean is every reward added up, in the order they came, over the number of episodes. Welford's
+method keeps a running mean of its own, which can differ from that in the last bit, and is used
+only for the spread.
+
+A deterministic policy on an environment with no luck in it, such as `CliffWalking`, plays the same
+episode every time: a spread of 0. One episode is then enough. Where there is luck, the standard
+error says how many episodes are enough.
+
+Per-episode returns aren't in the report, which stays small and `Copy`. Evaluate through a
+[recorder](recorder.md) to have them.
