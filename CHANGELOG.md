@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.15](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.14...v0.0.15) - 2026-12-10
+
+### Added
+
+- add spread and length to Evaluation, and a Recorder ([#29](https://github.com/BenjaminLucier/reinforcement/pull/29))
+
 ## [0.0.14](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.13...v0.0.14) - 2026-12-10
 
 ### Added
