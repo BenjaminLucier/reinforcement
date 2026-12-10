@@ -1,5 +1,6 @@
 /// A square of a grid. Row 0 is the top row and column 0 the leftmost.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Cell {
     /// The row, counted down from the top, from 0.
     pub row: usize,
@@ -28,6 +29,7 @@ impl Cell {
 
 /// A move of one square on a grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Direction {
     /// Towards row 0.
     Up,

@@ -45,7 +45,18 @@
 //! [`bandits`] are for choosing among a few arms with no state, one pull at a time. They are
 //! asked which arm to pull and told what it paid, so the caller runs the loop.
 //!
+//! A [`QTable`] can be kept past the process: [`entries`](QTable::entries) lists what it holds,
+//! in the order it was first given each value, and [`QTable::from_entries`] builds it again.
+//!
 //! The same settings and seed give the same result on every machine.
+//!
+//! # Features
+//!
+//! - `serde`, off by default: [`QTable`], the states and actions of the [`environments`],
+//!   [`Schedule`], [`End`], [`Evaluation`] and [`Episode`](environments::Episode) are `Serialize`
+//!   and `Deserialize`. A table is written as its initial value and a sequence of entries, so it
+//!   saves to JSON as to any other format, and loading it checks its values as
+//!   [`QTable::from_entries`] does.
 
 mod agent;
 pub mod bandits;
@@ -97,7 +108,8 @@ pub use sarsa_lambda::SarsaLambda;
 pub use schedule::Schedule;
 pub use value_iteration::ValueIteration;
 
-/// Compiles the README's example.
-#[cfg(doctest)]
+/// Compiles the README's examples. One saves a table with serde, so they are compiled with the
+/// `serde` feature only; `just check` runs the doc tests with it.
+#[cfg(all(doctest, feature = "serde"))]
 #[doc = include_str!("../README.md")]
 struct Readme;

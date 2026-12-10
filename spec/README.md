@@ -16,6 +16,7 @@ Reinforcement learning for Rust.
 - [Monte Carlo](monte-carlo.md): learning from whole episodes, once each is over
 - [Planning](planning.md): working out the best way to act from known rules
 - [Evaluating](evaluating.md): how well a policy does
+- [Saving](saving.md): a learned table read out and built again, and saved with serde
 - [Recorder](recorder.md): each episode played, and a learning curve from them
 - [Bandits](bandits.md): which arm to pull, asked and told one pull at a time
 - [Tic-tac-toe](tic-tac-toe.md): the game to try things on

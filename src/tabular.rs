@@ -170,7 +170,7 @@ where
     let row = table.row(state);
     let (mut total, mut highest) = (0.0, f64::NEG_INFINITY);
     for action in actions {
-        let value = value_in(row, action, table.initial());
+        let value = value_in(row, action, table.initial_value());
         total += value;
         highest = highest.max(value);
     }
@@ -217,7 +217,7 @@ where
     let row = table.row(state);
     let (mut best, mut highest, mut tied) = (0, f64::NEG_INFINITY, 0);
     for (index, action) in actions.iter().enumerate() {
-        let value = value_in(row, action, table.initial());
+        let value = value_in(row, action, table.initial_value());
         if value > highest {
             (best, highest, tied) = (index, value, 1);
         } else if value >= highest {

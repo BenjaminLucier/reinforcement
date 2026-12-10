@@ -1,16 +1,43 @@
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::hash::Hash;
 
-use crate::Policy;
+use crate::{Policy, ReinforcementError, Result};
+
+#[cfg(feature = "serde")]
+mod format;
 
 /// What a tabular method such as [`Sarsa`](crate::Sarsa) learns: a value for every state and
 /// action it met, which is how much reward it expects from taking the action there and carrying
 /// on.
 ///
 /// As a [`Policy`] it takes the action with the highest value.
+///
+/// A table outlives the process in two ways. [`entries`](QTable::entries) and
+/// [`initial_value`](QTable::initial_value) read everything out of it, to store in any format,
+/// and [`from_entries`](QTable::from_entries) builds it back. With the `serde` feature it is
+/// also `Serialize` and `Deserialize` when its states and actions are:
+///
+/// ```
+/// use reinforcement::environments::CliffWalking;
+/// use reinforcement::{Learn, QLearning, QTable};
+///
+/// let table = QLearning::new().with_episodes(100).learn(&mut CliffWalking::new())?;
+/// # #[cfg(feature = "serde")]
+/// # {
+/// // With `features = ["serde"]`, and serde_json's `float_roundtrip` for the exact values.
+/// let json = serde_json::to_string(&table).unwrap();
+/// let loaded: QTable<_, _> = serde_json::from_str(&json).unwrap();
+/// assert_eq!(loaded, table);
+/// # }
+/// # Ok::<(), reinforcement::ReinforcementError>(())
+/// ```
 #[derive(Debug, Clone)]
 pub struct QTable<S, A> {
     values: HashMap<S, HashMap<A, f64>>,
+    /// Every state and action with a value, in the order each was first given one, so that
+    /// nothing read out of the table depends on how a `HashMap` orders its keys.
+    order: Vec<(S, A)>,
     initial: f64,
 }
 
@@ -19,8 +46,67 @@ impl<S: Eq + Hash, A: Eq + Hash> QTable<S, A> {
     pub(crate) fn new(initial: f64) -> Self {
         Self {
             values: HashMap::new(),
+            order: Vec::new(),
             initial,
         }
+    }
+
+    /// A table with `entries`, each a state, an action and its value, where everything else is
+    /// worth `initial_value`: what [`entries`](QTable::entries) and
+    /// [`initial_value`](QTable::initial_value) read out of a table builds it again, the same
+    /// in every value and as a policy. The entries keep the order they come in.
+    ///
+    /// ```
+    /// use reinforcement::environments::{CliffWalking, Direction};
+    /// use reinforcement::{Environment, Learn, Policy, QLearning, QTable};
+    ///
+    /// let mut cliff = CliffWalking::new();
+    /// let table = QLearning::new().with_episodes(100).learn(&mut cliff)?;
+    ///
+    /// // Kept in any format, as plain values.
+    /// let initial = table.initial_value();
+    /// let kept: Vec<_> = table.entries().map(|(cell, way, value)| (*cell, *way, value)).collect();
+    ///
+    /// let loaded = QTable::from_entries(initial, kept)?;
+    /// assert_eq!(loaded, table);
+    /// let start = cliff.reset();
+    /// assert_eq!(loaded.act(&start, &Direction::ALL), table.act(&start, &Direction::ALL));
+    /// # Ok::<(), reinforcement::ReinforcementError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`InvalidParameter`](ReinforcementError::InvalidParameter) if `initial_value` or a value is
+    /// NaN or infinite, or if a state and action come twice, which a table never gives.
+    pub fn from_entries(
+        initial_value: f64,
+        entries: impl IntoIterator<Item = (S, A, f64)>,
+    ) -> Result<Self>
+    where
+        S: Clone,
+        A: Clone,
+    {
+        let invalid = |name, reason| Err(ReinforcementError::InvalidParameter { name, reason });
+        if !initial_value.is_finite() {
+            return invalid("initial_value", "must be a finite number");
+        }
+        let mut table = Self::new(initial_value);
+        for (state, action, value) in entries {
+            if !value.is_finite() {
+                return invalid("entries", "every value must be a finite number");
+            }
+            let row = table.values.entry(state.clone()).or_default();
+            match row.entry(action.clone()) {
+                Entry::Occupied(_) => {
+                    return invalid("entries", "each state and action may come only once");
+                }
+                Entry::Vacant(entry) => {
+                    entry.insert(value);
+                    table.order.push((state, action));
+                }
+            }
+        }
+        Ok(table)
     }
 
     /// The value of taking `action` in `state`. What was never tried is worth the value the
@@ -44,9 +130,34 @@ impl<S: Eq + Hash, A: Eq + Hash> QTable<S, A> {
         value_in(self.row(state), action, self.initial)
     }
 
-    /// What everything was worth before it was tried.
-    pub(crate) fn initial(&self) -> f64 {
+    /// What everything was worth before it was tried, and still is where it never was: the
+    /// learner's `with_initial_value`, or 0 from a planner.
+    pub fn initial_value(&self) -> f64 {
         self.initial
+    }
+
+    /// Every state and action the table has a value for, with the value.
+    ///
+    /// They come in the order each was first given a value: as learning met them, or as
+    /// [`from_entries`](QTable::from_entries) was given them. The same settings and seed give
+    /// the same order on every machine, and a table built from these entries gives them back in
+    /// the same order.
+    ///
+    /// ```
+    /// use reinforcement::environments::CliffWalking;
+    /// use reinforcement::{Learn, QLearning};
+    ///
+    /// let table = QLearning::new().with_episodes(100).learn(&mut CliffWalking::new())?;
+    /// for (cell, direction, value) in table.entries().take(3) {
+    ///     println!("{cell:?} {direction:?} {value}");
+    /// }
+    /// assert!(table.entries().all(|(state, action, value)| table.value(state, action) == value));
+    /// # Ok::<(), reinforcement::ReinforcementError>(())
+    /// ```
+    pub fn entries(&self) -> impl ExactSizeIterator<Item = (&S, &A, f64)> {
+        self.order
+            .iter()
+            .map(|(state, action)| (state, action, self.values[state][action]))
     }
 
     /// How many states have a value for at least one action.
@@ -65,11 +176,23 @@ impl<S: Eq + Hash, A: Eq + Hash> QTable<S, A> {
         S: Clone,
         A: Clone,
     {
-        self.values
-            .entry(state.clone())
-            .or_default()
-            .entry(action.clone())
-            .or_insert(self.initial)
+        let row = self.values.entry(state.clone()).or_default();
+        match row.entry(action.clone()) {
+            Entry::Occupied(entry) => entry.into_mut(),
+            Entry::Vacant(entry) => {
+                self.order.push((state.clone(), action.clone()));
+                entry.insert(self.initial)
+            }
+        }
+    }
+}
+
+/// Two tables are equal when they start from the same initial value and hold the same values
+/// for the same states and actions, in whatever order those were met. A value equal to the
+/// initial one still counts as held: a table that holds it differs from one that doesn't.
+impl<S: Eq + Hash, A: Eq + Hash> PartialEq for QTable<S, A> {
+    fn eq(&self, other: &Self) -> bool {
+        self.initial == other.initial && self.values == other.values
     }
 }
 

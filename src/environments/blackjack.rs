@@ -3,6 +3,7 @@ use crate::{End, Environment, Step};
 
 /// What the player of a [`Blackjack`] hand knows when deciding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Hand {
     /// What the player's cards add up to, with an ace counted as 11 if that doesn't go over
     /// 21: from 4 to 21, or more once bust.
@@ -16,6 +17,7 @@ pub struct Hand {
 
 /// What the player of a [`Blackjack`] hand can do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Play {
     /// Take another card.
     Hit,

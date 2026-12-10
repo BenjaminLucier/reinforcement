@@ -17,6 +17,7 @@ const LINES: [[usize; 3]; 8] = [
 
 /// A player's mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Mark {
     /// The agent, who moves first.
     X,
@@ -28,6 +29,7 @@ pub enum Mark {
 ///
 /// It prints as three rows, with `.` for a free cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Board {
     cells: [Option<Mark>; 9],
 }

@@ -46,7 +46,7 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`Schedule`**: lets epsilon and the learning rate change while learning, falling evenly or by
   a share each episode. An initial value above any return gets every action tried.
 - **`Policy`**, what learning returns: it picks the action to take in a state. A `QTable` is one,
-  and so is any rule of your own.
+  and so is any rule of your own. A `QTable` can be saved and loaded again: see below.
 - **`Model`**, an environment whose rules can be read: where each action can lead, how likely
   that is and what it is worth.
 - **`ValueIteration`** and **`PolicyIteration`**: work out the best way to act from a model,
@@ -73,6 +73,10 @@ Environments to try things on, in `reinforcement::environments`. All but `TicTac
 
 The same settings and seed give the same result on every machine. The dependencies are
 `thiserror` and `libm`, whose logarithm is the same on every machine.
+
+**Features:** `serde` (off by default) makes a `QTable`, the environments' states and actions,
+`Schedule`, `End`, `Evaluation` and `Episode` `Serialize` and `Deserialize`. It adds `serde` as a
+dependency.
 
 ## Example
 
@@ -137,11 +141,65 @@ fn main() -> reinforcement::Result<()> {
 }
 ```
 
-## Roadmap
+## Saving a learned table
 
-- **Saving a learned table**, to load it again later
+A `QTable` lists everything it holds with `entries`, in the order learning first gave each state
+and action a value, and `QTable::from_entries` builds the same table again. That needs no
+feature, so the table can be kept in any format:
 
-Deep reinforcement learning is out of scope.
+```rust
+use reinforcement::environments::CliffWalking;
+use reinforcement::{Learn, QLearning, QTable};
+
+fn main() -> reinforcement::Result<()> {
+    let table = QLearning::new().with_episodes(500).learn(&mut CliffWalking::new())?;
+
+    // One line per entry: row, column, direction and value.
+    let lines: Vec<String> = table
+        .entries()
+        .map(|(cell, direction, value)| {
+            format!("{} {} {direction:?} {value}", cell.row, cell.column)
+        })
+        .collect();
+
+    // Built again from plain values, it is the same table.
+    let entries = table.entries().map(|(cell, direction, value)| (*cell, *direction, value));
+    let loaded = QTable::from_entries(table.initial_value(), entries)?;
+    assert_eq!(loaded, table);
+    println!("{} entries, the first: {}", lines.len(), lines[0]);
+    Ok(())
+}
+```
+
+With the `serde` feature, a table whose states and actions are serde types saves and loads as
+one, in JSON or any other format serde has. For JSON, serde_json's `float_roundtrip` feature
+loads every value exactly as it was saved:
+
+```sh
+cargo add reinforcement --features serde
+cargo add serde_json --features float_roundtrip
+```
+
+```rust
+use reinforcement::environments::{Taxi, TaxiAction, TaxiState};
+use reinforcement::{Learn, QLearning, QTable};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let table = QLearning::new().with_episodes(2_000).learn(&mut Taxi::new())?;
+    let json = serde_json::to_string(&table)?;
+
+    // Loading checks every value, and refuses a state and action listed twice.
+    let loaded: QTable<TaxiState, TaxiAction> = serde_json::from_str(&json)?;
+    assert_eq!(loaded, table);
+    Ok(())
+}
+```
+
+The JSON is `{"initial_value":0.0,"entries":[{"state":...,"action":...,"value":...},...]}`.
+
+## Out of scope
+
+Deep reinforcement learning.
 
 ## Minimum Rust version
 
