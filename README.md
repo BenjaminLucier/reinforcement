@@ -39,6 +39,7 @@ Environments to try things on, in `reinforcement::environments`:
   exactly.
 - **`FrozenLake`**: a crossing between holes in the ice, where a step can slip sideways.
 - **`Taxi`**: a passenger to pick up and set down where they want to go.
+- **`Blackjack`**: a hand of cards against a dealer, decided by chance as much as by play.
 
 The same settings and seed give the same result on every machine. The only dependency is
 `thiserror`.

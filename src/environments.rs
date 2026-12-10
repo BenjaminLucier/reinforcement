@@ -1,5 +1,6 @@
 //! Environments to try algorithms on.
 
+mod blackjack;
 mod cliff_walking;
 mod frozen_lake;
 mod grid;
@@ -9,6 +10,7 @@ mod tic_tac_toe;
 mod time_limit;
 mod windy_gridworld;
 
+pub use blackjack::{Blackjack, Hand, Play};
 pub use cliff_walking::CliffWalking;
 pub use frozen_lake::{FrozenLake, Tile};
 pub use grid::{Cell, Direction};

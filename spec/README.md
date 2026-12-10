@@ -13,3 +13,4 @@ Reinforcement learning for Rust.
 - [Random walk](random-walk.md): nothing to decide, and values known exactly
 - [Frozen lake](frozen-lake.md): a crossing where a step can slip sideways
 - [Taxi](taxi.md): a passenger to pick up and set down, in 500 states
+- [Blackjack](blackjack.md): a hand of cards against a dealer
