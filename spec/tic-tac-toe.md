@@ -24,9 +24,9 @@ free cell at random for the opponent.
 - A board prints as three rows of `X`, `O` and `.`.
 
 ## Not obvious
-The opponent is part of the environment, so a learner sees a one-player game. `Sarsa` with its
-defaults and 50,000 episodes gets a mean return of about 0.97, where taking the first free cell
-gets about 0.6.
+The opponent is part of the environment, so a learner sees a one-player game. `Sarsa` or
+`QLearning` with defaults and 50,000 episodes gets a mean return of about 0.97, where taking the
+first free cell gets about 0.6.
 
 Against a random opponent the best play wins nearly every game, which is not how to play someone
 good. There is no self-play or stronger opponent yet.

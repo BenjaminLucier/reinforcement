@@ -18,7 +18,8 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`Environment`**, what an agent acts in: a state, the actions it allows, and a reward for each
   step. Write your own with three methods.
 - **`Sarsa`**: learns the value of every state and action by acting. For environments with few
-  enough states to list.
+  enough states to list. It allows for its own random moves, so it learns the safe way.
+- **`QLearning`**: the same, but it learns the best way, however much it explores.
 - **`Policy`**, what learning returns: it picks the action to take in a state. A `QTable` is one,
   and so is any rule of your own.
 - **`evaluate`**: the average return of a policy over a number of episodes.
@@ -54,8 +55,7 @@ fn main() -> reinforcement::Result<()> {
 
 ## Roadmap
 
-- **More tabular methods:** Q-learning, expected SARSA, Monte Carlo control, n-step and
-  eligibility traces
+- **More tabular methods:** expected SARSA, Monte Carlo control, n-step and eligibility traces
 - **Planning:** value iteration and policy iteration, for environments whose rules are known
 - **Bandits:** epsilon-greedy, UCB and Thompson sampling
 - **More environments:** the gridworlds the textbooks use

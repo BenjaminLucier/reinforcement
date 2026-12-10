@@ -1,6 +1,6 @@
 ---
-code: [src/environment.rs, src/learn.rs, src/policy.rs, src/q_table.rs, src/sarsa.rs, src/random.rs, src/error.rs]
-tests: [tests/sarsa.rs]
+code: [src/environment.rs, src/learn.rs, src/policy.rs, src/q_table.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/random.rs, src/error.rs]
+tests: [tests/sarsa.rs, tests/q_learning.rs]
 ---
 # Learning
 
@@ -15,7 +15,10 @@ action there and carrying on. While learning it mostly takes the action it value
 sometimes a random one. After each step it moves the value of what it just did towards the reward
 it got plus the value of what it will do next.
 
-What it returns is the table of values. As a policy, the table takes the action valued most.
+`QLearning` works the same way, except for what it learns from: the reward it got plus the value
+of the best action in the next state, whichever action it goes on to take.
+
+What they return is the table of values. As a policy, the table takes the action valued most.
 
 ## Rules
 - Settings are checked when learning starts, not when they are set. The learning rate is above 0
@@ -25,7 +28,9 @@ What it returns is the table of values. As a policy, the table takes the action 
 - The same settings and seed give the same table on every machine, if the environment repeats
   itself too.
 - While learning, actions with the same value are each as likely to be taken.
-- The value learned from is that of the action really taken next, random or not.
+- `Sarsa` learns from the value of the action really taken next, random or not. `QLearning` learns
+  from the highest value among the next state's actions.
+- `Sarsa` and `QLearning` have the same settings, defaults and checks.
 - The last step of an episode is learned from its reward alone.
 - A state where the episode isn't over and no action is listed is refused.
 - A reward that is NaN or infinite is refused.
@@ -43,7 +48,15 @@ once, which is worth adding when an environment needs it.
 
 Epsilon stays the same throughout. SARSA learns the values of the policy it follows, random
 actions included, so with a fixed epsilon it learns to keep away from moves that are only good
-if no slip follows.
+if no slip follows. Q-learning's values are those of always taking the best action, so they don't
+depend on epsilon. In a corridor of four squares where half the moves are random, Q-learning
+values the first step towards the exit at -3, the true cost, and SARSA at about -4.
+
+Q-learning chooses its next action after the update and SARSA before, as in the textbooks. It
+only matters when a step leads back to the state it left.
+
+On tic-tac-toe the two do equally well, about 0.97. The opponent is random and no move is
+punished much more than another, so the safe way and the best way are nearly the same.
 
 The random numbers are the crate's own SplitMix64, as in recommend, to keep the results the same
 across machines and versions without depending on `rand`.
