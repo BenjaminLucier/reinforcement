@@ -39,6 +39,7 @@ Sticking only on 20 or 21, the policy the book evaluates, loses about 0.35 a han
 total to stick on is 15 or 16, at about -0.07. `Sarsa` and `QLearning` with a learning rate by
 visits and 300,000 hands learn play worth about -0.045, close to the best there is for these
 rules.
+`MonteCarlo`, the book's own method for it, learns play worth about -0.051 from as many hands.
 
 A learning rate by visits suits it because the cards don't change: each value becomes the average
 of how such hands turned out.

@@ -17,7 +17,8 @@ pub(crate) enum Target {
     Expected,
 }
 
-/// The settings the tabular methods share, and the loop that learns from them.
+/// The settings the tabular methods share, and the loop that learns from them step by step.
+/// `MonteCarlo` shares the settings and the helpers below, but has its own loop.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Settings {
     pub(crate) learning_rate: Schedule,
@@ -42,7 +43,7 @@ impl Settings {
         }
     }
 
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         let invalid = |name, reason| Err(ReinforcementError::InvalidParameter { name, reason });
         self.learning_rate.check(
             "learning_rate",
@@ -146,7 +147,13 @@ impl Settings {
     }
 
     /// How far to move the value of `action` in `state` this time.
-    fn rate<S, A>(&self, visits: &mut QTable<S, A>, state: &S, action: &A, episode: usize) -> f64
+    pub(crate) fn rate<S, A>(
+        &self,
+        visits: &mut QTable<S, A>,
+        state: &S,
+        action: &A,
+        episode: usize,
+    ) -> f64
     where
         S: Clone + Eq + Hash,
         A: Clone + Eq + Hash,
@@ -162,7 +169,7 @@ impl Settings {
 }
 
 /// Moves the value of `action` in `state` towards what was just `seen`, as far as `rate` says.
-fn update<S, A>(table: &mut QTable<S, A>, state: &S, action: &A, rate: f64, seen: f64)
+pub(crate) fn update<S, A>(table: &mut QTable<S, A>, state: &S, action: &A, rate: f64, seen: f64)
 where
     S: Clone + Eq + Hash,
     A: Clone + Eq + Hash,
@@ -196,7 +203,7 @@ where
 
 /// The action to take in `state` while learning: a random one `epsilon` of the time, and
 /// otherwise the one valued most, with ties settled at random. `actions` isn't empty.
-fn choose<S, A>(
+pub(crate) fn choose<S, A>(
     table: &QTable<S, A>,
     state: &S,
     actions: &[A],
@@ -228,7 +235,10 @@ where
 }
 
 /// The actions the environment lists for `state`, where the episode isn't over.
-fn actions_in<E: Environment>(environment: &E, state: &E::State) -> Result<Vec<E::Action>> {
+pub(crate) fn actions_in<E: Environment>(
+    environment: &E,
+    state: &E::State,
+) -> Result<Vec<E::Action>> {
     let actions = environment.actions(state);
     if actions.is_empty() {
         Err(ReinforcementError::NoActions)
