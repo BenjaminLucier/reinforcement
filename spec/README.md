@@ -9,3 +9,4 @@ Reinforcement learning for Rust.
 - [Evaluating](evaluating.md): how well a policy does
 - [Tic-tac-toe](tic-tac-toe.md): the game to try things on
 - [Cliff walking](cliff-walking.md): the shortest way against the safe way
+- [Windy gridworld](windy-gridworld.md): a goal reached by overshooting it
