@@ -8,7 +8,7 @@ description = "Reinforcement learning for Rust."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/BenjaminLucier/reinforcement"
-keywords = ["reinforcement-learning", "rl", "sarsa", "machine-learning", "ml"]
+keywords = ["reinforcement", "rl", "sarsa", "machine-learning", "ml"]
 categories = ["science", "algorithms"]
 # The package is the library, its tests and examples, the README, the changelog and the licences.
 exclude = [
