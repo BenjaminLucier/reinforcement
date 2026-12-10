@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.13](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.12...v0.0.13) - 2026-12-10
+
+### Added
+
+- add n-step SARSA ([#25](https://github.com/BenjaminLucier/reinforcement/pull/25))
+
 ## [0.0.12](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.11...v0.0.12) - 2026-12-10
 
 ### Added
