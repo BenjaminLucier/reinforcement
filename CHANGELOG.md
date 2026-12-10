@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.17](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.16...v0.0.17) - 2026-12-10
+
+### Added
+
+- add a step-wise agent to NStepSarsa ([#33](https://github.com/BenjaminLucier/reinforcement/pull/33))
+
 ## [0.0.16](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.15...v0.0.16) - 2026-12-10
 
 ### Added
