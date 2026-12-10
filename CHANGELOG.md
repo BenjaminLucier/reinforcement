@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.2](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.1...v0.0.2) - 2026-12-10
+
+### Added
+
+- add Q-learning ([#2](https://github.com/BenjaminLucier/reinforcement/pull/2))
+
 ## [0.0.1] - 2026-12-09
 
 ### Added
