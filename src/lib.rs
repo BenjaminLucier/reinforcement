@@ -20,9 +20,9 @@
 //! # Ok::<(), reinforcement::ReinforcementError>(())
 //! ```
 //!
-//! [`Sarsa`] and [`QLearning`] keep a value for every state and action they meet, in a
-//! [`QTable`], so they are for environments with few enough states to list. [`evaluate`]
-//! measures how well a policy does.
+//! [`Sarsa`], [`QLearning`] and [`ExpectedSarsa`] keep a value for every state and action they
+//! meet, in a [`QTable`], so they are for environments with few enough states to list.
+//! [`evaluate`] measures how well a policy does.
 //!
 //! The same settings and seed give the same result on every machine.
 
@@ -30,6 +30,7 @@ mod environment;
 pub mod environments;
 mod error;
 mod evaluate;
+mod expected_sarsa;
 mod learn;
 mod policy;
 mod q_learning;
@@ -41,6 +42,7 @@ mod tabular;
 pub use environment::{Environment, Step};
 pub use error::{ReinforcementError, Result};
 pub use evaluate::{Evaluation, evaluate};
+pub use expected_sarsa::ExpectedSarsa;
 pub use learn::Learn;
 pub use policy::Policy;
 pub use q_learning::QLearning;

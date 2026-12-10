@@ -12,6 +12,9 @@ pub(crate) enum Target {
     Taken,
     /// The best action there, whatever is taken: Q-learning.
     Best,
+    /// The average over the actions that could be taken next, each counted as often as it
+    /// would be chosen: expected SARSA.
+    Expected,
 }
 
 /// The settings the tabular methods share, and the loop that learns from them.
@@ -103,6 +106,11 @@ impl Settings {
                         // state it left.
                         self.choose(&table, &step.state, &actions, &mut random)
                     }
+                    Target::Expected => {
+                        let ahead = self.expected(&table, &step.state, &actions);
+                        self.update(&mut table, &state, &action, step.reward, ahead);
+                        self.choose(&table, &step.state, &actions, &mut random)
+                    }
                 };
                 state = step.state;
                 action = next;
@@ -119,6 +127,29 @@ impl Settings {
     {
         let value = table.value_mut(state, action);
         *value += self.learning_rate * (reward + self.discount * ahead - *value);
+    }
+
+    /// The value of `state` under the way actions are chosen while learning: a random action
+    /// `epsilon` of the time, and otherwise the one valued most. Tied actions have the same
+    /// value, so how a tie is settled doesn't change it. `actions` isn't empty.
+    fn expected<S, A>(&self, table: &QTable<S, A>, state: &S, actions: &[A]) -> f64
+    where
+        S: Eq + Hash,
+        A: Eq + Hash,
+    {
+        let row = table.row(state);
+        let (mut total, mut highest) = (0.0, f64::NEG_INFINITY);
+        for action in actions {
+            let value = value_in(row, action);
+            total += value;
+            highest = highest.max(value);
+        }
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "a state has far fewer than 2^52 actions"
+        )]
+        let mean = total / actions.len() as f64;
+        self.epsilon * mean + (1.0 - self.epsilon) * highest
     }
 
     /// The action to take in `state` while learning: a random one `epsilon` of the time, and
