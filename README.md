@@ -26,6 +26,9 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`QLearning`**: the same, but it learns the best way, however much it explores.
 - **`ExpectedSarsa`**: learns the safe way as `Sarsa` does, with less noise, by averaging over
   what it could do next.
+- **`Agent`**: `Sarsa`, `QLearning` or `ExpectedSarsa` driven a step at a time, for when the
+  caller owns the loop: a game engine, a simulator or a web service. Told each state and reward,
+  asked for each action, with no environment.
 - **`NStepSarsa`**: learns as `Sarsa` does, from the next few rewards before the value of where
   it got to. A few steps often learn faster than one.
 - **`MonteCarlo`**: learns from whole episodes, moving each value towards the average of what
@@ -98,6 +101,27 @@ fn main() -> reinforcement::Result<()> {
 
     // The mean return of every 50 episodes, from -106.7 at first to about -25 by the end.
     println!("{:?}", cliff.window_means(50));
+    Ok(())
+}
+```
+
+When something else owns the loop, drive a learner a step at a time:
+
+```rust
+use reinforcement::{Policy, Sarsa};
+
+fn main() -> reinforcement::Result<()> {
+    let mut agent = Sarsa::new().with_learning_rate(0.5).agent()?;
+
+    // Each episode: start it, step for as long as it goes on, and end it.
+    for _ in 0..100 {
+        let mut action = agent.start(0, &["wait", "go"])?;
+        action = agent.step(if action == "go" { 1.0 } else { 0.0 }, 1, &["wait", "go"])?;
+        agent.terminate(if action == "go" { 1.0 } else { 0.0 })?;
+    }
+
+    // What it learned is a policy, to act on without exploring.
+    println!("{:?}", agent.table().act(&0, &["wait", "go"]));
     Ok(())
 }
 ```

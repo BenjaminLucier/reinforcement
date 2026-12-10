@@ -1,7 +1,7 @@
 use std::hash::Hash;
 
 use crate::tabular::{Settings, Target};
-use crate::{Environment, Learn, QTable, Result, Schedule};
+use crate::{Agent, Environment, Learn, QTable, Result, Schedule};
 
 /// Expected SARSA: learns the value of every state and action by acting, and from the average
 /// of what it could do next.
@@ -72,7 +72,8 @@ impl ExpectedSarsa {
         self
     }
 
-    /// How many episodes to learn from: at least 1.
+    /// How many episodes to learn from: at least 1. An [`Agent`] learns from as many as it is
+    /// given, and only checks this.
     #[must_use]
     pub fn with_episodes(mut self, episodes: usize) -> Self {
         self.settings.episodes = episodes;
@@ -85,6 +86,33 @@ impl ExpectedSarsa {
     pub fn with_seed(mut self, seed: u64) -> Self {
         self.settings.seed = seed;
         self
+    }
+
+    /// An [`Agent`] that learns as expected SARSA does, a step at a time, from steps the caller
+    /// takes: for when the caller owns the loop and there is no [`Environment`] to hand over.
+    ///
+    /// ```
+    /// use reinforcement::{ExpectedSarsa, Policy};
+    ///
+    /// // Two doors: the left one pays 1 and the right one nothing.
+    /// let mut agent = ExpectedSarsa::new().with_learning_rate(0.5).agent()?;
+    /// for _ in 0..50 {
+    ///     let door = agent.start("hall", &["left", "right"])?;
+    ///     agent.terminate(if door == "left" { 1.0 } else { 0.0 })?;
+    /// }
+    /// assert_eq!(agent.table().act(&"hall", &["left", "right"]), Some(&"left"));
+    /// # Ok::<(), reinforcement::ReinforcementError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// `InvalidParameter` for a bad setting, as [`learn`](Learn::learn) gives.
+    pub fn agent<S, A>(&self) -> Result<Agent<S, A>>
+    where
+        S: Clone + Eq + Hash,
+        A: Clone + Eq + Hash,
+    {
+        Agent::new(&self.settings, Target::Expected)
     }
 }
 
