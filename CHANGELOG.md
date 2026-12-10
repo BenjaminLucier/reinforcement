@@ -8,6 +8,13 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.3](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.2...v0.0.3) - 2026-12-10
+
+### Added
+
+- [**breaking**] tell an ended episode from one cut short ([#6](https://github.com/BenjaminLucier/reinforcement/pull/6))
+- add expected SARSA ([#4](https://github.com/BenjaminLucier/reinforcement/pull/4))
+
 ## [0.0.2](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.1...v0.0.2) - 2026-12-10
 
 ### Added
