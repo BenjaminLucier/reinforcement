@@ -81,6 +81,3 @@ down, but there are thousands of boards to list and its learners do well enough.
 outcome when sticking hangs on the dealer's whole draw, which would have to be worked out card by
 card. A time limit's count of steps isn't in the state, so what a step does can't be read from
 the state alone.
-
-`RandomWalk` already has a `states` method, which counts the states between the ends. The
-model's list of states needs to be called as `Model::states(&walk)`.

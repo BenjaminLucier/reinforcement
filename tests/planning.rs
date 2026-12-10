@@ -165,7 +165,7 @@ fn the_taxi_model_agrees_with_its_steps() {
 #[test]
 fn the_random_walk_model_agrees_with_its_steps() {
     // `RandomWalk::states` is the count of states between the ends, so the model's needs its name.
-    assert_eq!(Model::states(&RandomWalk::new()), [0, 1, 2, 3, 4, 5, 6]);
+    assert_eq!(RandomWalk::new().states(), [0, 1, 2, 3, 4, 5, 6]);
     agrees_with_its_steps(RandomWalk::new(), 20_000);
     agrees_with_its_steps(
         RandomWalk::new().with_states(19).with_left_reward(-1.0),

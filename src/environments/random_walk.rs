@@ -79,7 +79,7 @@ impl RandomWalk {
     }
 
     /// How many states lie between the two ends.
-    pub fn states(&self) -> usize {
+    pub fn n_states(&self) -> usize {
         self.states
     }
 
@@ -159,9 +159,6 @@ impl Environment for RandomWalk {
 
 impl Model for RandomWalk {
     /// From the left end, 0, to the right end, one past the last state.
-    ///
-    /// [`RandomWalk::states`] counts the states between the ends, so call this one as
-    /// `Model::states(&walk)`.
     fn states(&self) -> Vec<usize> {
         (0..=self.states + 1).collect()
     }
