@@ -1,16 +1,16 @@
 /// What an agent acts in: it has a state, takes an action, and answers with a reward and the
 /// next state.
 ///
-/// An episode runs from [`reset`](Environment::reset) until a [`Step`] says it is `done`. Every
-/// episode must end. An environment that could go on forever ends the episode itself after a
-/// number of steps.
+/// An episode runs from [`reset`](Environment::reset) until a [`Step`] says how it came to an
+/// [`End`]. Every episode must end. Wrap an environment that could go on forever in a
+/// [`TimeLimit`](crate::environments::TimeLimit), which cuts its episodes short.
 ///
 /// Chance belongs to the environment: one that rolls dice or has an opponent holds its own
 /// seed. Whatever an action's result depends on must be in the state, or there is nothing for
 /// an agent to learn from.
 ///
 /// ```
-/// use reinforcement::{Environment, Learn, Policy, Sarsa, Step};
+/// use reinforcement::{End, Environment, Learn, Policy, Sarsa, Step};
 ///
 /// /// A corridor of five squares. The agent starts on the left, and the exit is on the right.
 /// struct Corridor {
@@ -42,7 +42,8 @@
 ///             Move::Right => self.position += 1,
 ///         }
 ///         // Every step costs a little, so the shortest way out is the best.
-///         Step { state: self.position, reward: -1.0, done: self.position == 4 }
+///         let end = (self.position == 4).then_some(End::Terminated);
+///         Step { state: self.position, reward: -1.0, end }
 ///     }
 /// }
 ///
@@ -67,7 +68,7 @@ pub trait Environment {
     ///
     /// The algorithms in this crate only take actions that
     /// [`actions`](Environment::actions) lists for the current state, and never step once an
-    /// episode is done. What an environment does otherwise is its own choice.
+    /// episode has ended. What an environment does otherwise is its own choice.
     fn step(&mut self, action: &Self::Action) -> Step<Self::State>;
 }
 
@@ -78,6 +79,20 @@ pub struct Step<S> {
     pub state: S,
     /// How good that was. Higher is better.
     pub reward: f64,
-    /// Whether the episode is over.
-    pub done: bool,
+    /// How the episode ended, if this step ended it.
+    pub end: Option<End>,
+}
+
+/// How an episode came to an end.
+///
+/// The difference matters to what is learned from the last step. After an ending there is
+/// nothing more to come, so the step is worth its reward alone. After a cut-off there would
+/// have been, so the step is worth its reward plus the value of the state it stopped in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum End {
+    /// The episode reached an ending of its own: a game won, an exit found. Nothing follows.
+    Terminated,
+    /// The episode was cut short from outside, by a time limit say. It could have gone on from
+    /// the state it stopped in.
+    Truncated,
 }

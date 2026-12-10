@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::{Environment, Policy, ReinforcementError, Result};
+use crate::{End, Environment, Policy, ReinforcementError, Result};
 
 /// How well a policy did. From [`evaluate`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -10,6 +10,9 @@ pub struct Evaluation {
     pub episodes: usize,
     /// The rewards of an episode added up, averaged over the episodes.
     pub mean_return: f64,
+    /// How many of the episodes were cut short, by a time limit say, rather than reaching an
+    /// ending of their own.
+    pub truncated: usize,
 }
 
 impl fmt::Display for Evaluation {
@@ -55,7 +58,7 @@ where
             reason: "must be at least 1",
         });
     }
-    let (mut total, mut played) = (0.0, 0.0);
+    let (mut total, mut played, mut truncated) = (0.0, 0.0, 0);
     for _ in 0..episodes {
         let mut state = environment.reset();
         loop {
@@ -68,8 +71,13 @@ where
                 return Err(ReinforcementError::NonFiniteReward { value: step.reward });
             }
             total += step.reward;
-            if step.done {
-                break;
+            match step.end {
+                Some(End::Terminated) => break,
+                Some(End::Truncated) => {
+                    truncated += 1;
+                    break;
+                }
+                None => {}
             }
             state = step.state;
         }
@@ -78,5 +86,6 @@ where
     Ok(Evaluation {
         episodes,
         mean_return: total / played,
+        truncated,
     })
 }

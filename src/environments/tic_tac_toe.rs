@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::random::Random;
-use crate::{Environment, Step};
+use crate::{End, Environment, Step};
 
 /// The eight lines of three cells.
 const LINES: [[usize; 3]; 8] = [
@@ -91,7 +91,7 @@ impl fmt::Display for Board {
 /// let step = game.step(&4);
 /// assert_eq!(step.state.mark(4), Some(Mark::X));
 /// assert_eq!(step.state.free().len(), 7);
-/// assert!(!step.done);
+/// assert_eq!(step.end, None);
 /// ```
 #[derive(Debug, Clone)]
 pub struct TicTacToe {
@@ -116,11 +116,11 @@ impl TicTacToe {
         self
     }
 
-    fn done(&self, reward: f64) -> Step<Board> {
+    fn over(&self, reward: f64) -> Step<Board> {
         Step {
             state: self.board,
             reward,
-            done: true,
+            end: Some(End::Terminated),
         }
     }
 }
@@ -168,20 +168,20 @@ impl Environment for TicTacToe {
         );
         self.board.cells[*action] = Some(Mark::X);
         if self.board.winner().is_some() {
-            return self.done(1.0);
+            return self.over(1.0);
         }
         let free = self.board.free();
         if free.is_empty() {
-            return self.done(0.0);
+            return self.over(0.0);
         }
         self.board.cells[free[self.random.below(free.len())]] = Some(Mark::O);
         if self.board.winner().is_some() {
-            return self.done(-1.0);
+            return self.over(-1.0);
         }
         Step {
             state: self.board,
             reward: 0.0,
-            done: false,
+            end: None,
         }
     }
 }

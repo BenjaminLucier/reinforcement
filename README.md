@@ -17,6 +17,8 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 
 - **`Environment`**, what an agent acts in: a state, the actions it allows, and a reward for each
   step. Write your own with three methods.
+- **`TimeLimit`**: cuts the episodes of an environment short. A step says whether its episode
+  ended or was cut short, so a time limit doesn't change what is learned.
 - **`Sarsa`**: learns the value of every state and action by acting. For environments with few
   enough states to list. It allows for its own random moves, so it learns the safe way.
 - **`QLearning`**: the same, but it learns the best way, however much it explores.

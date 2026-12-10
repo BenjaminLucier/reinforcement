@@ -39,7 +39,7 @@ mod random;
 mod sarsa;
 mod tabular;
 
-pub use environment::{Environment, Step};
+pub use environment::{End, Environment, Step};
 pub use error::{ReinforcementError, Result};
 pub use evaluate::{Evaluation, evaluate};
 pub use expected_sarsa::ExpectedSarsa;

@@ -4,7 +4,7 @@ mod common;
 
 use common::First;
 use reinforcement::environments::{Board, Mark, TicTacToe};
-use reinforcement::{Environment, Learn, Policy, Sarsa, Step, evaluate};
+use reinforcement::{End, Environment, Learn, Policy, Sarsa, Step, evaluate};
 
 /// Plays `cells` for the agent in a new game, with the opponent replying, and returns the last
 /// step. `None` if the opponent took one of the cells first.
@@ -56,7 +56,7 @@ fn a_step_is_the_agents_move_and_the_opponents_reply() {
         .count();
     assert_eq!(replies, 1);
     assert_eq!(step.reward, 0.0);
-    assert!(!step.done);
+    assert_eq!(step.end, None);
     assert!(!game.actions(&step.state).contains(&4));
     assert_eq!(game.actions(&step.state).len(), 7);
 }
@@ -64,7 +64,7 @@ fn a_step_is_the_agents_move_and_the_opponents_reply() {
 #[test]
 fn three_in_a_line_wins() {
     let (_, step) = a_win();
-    assert!(step.done);
+    assert_eq!(step.end, Some(End::Terminated));
     assert_eq!(step.reward, 1.0);
     assert_eq!(step.state.winner(), Some(Mark::X));
     assert!(
@@ -86,7 +86,7 @@ fn every_game_ends_in_a_win_a_loss_or_a_draw() {
         loop {
             let actions = game.actions(&state);
             let step = game.step(First.act(&state, &actions).unwrap());
-            if step.done {
+            if step.end.is_some() {
                 match step.state.winner() {
                     Some(Mark::X) => {
                         assert_eq!(step.reward, 1.0);
