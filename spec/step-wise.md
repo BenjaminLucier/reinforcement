@@ -1,11 +1,11 @@
 ---
-code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/n_step_sarsa.rs, src/dyna_q.rs, src/error.rs]
-tests: [tests/step_wise.rs, tests/n_step_agent.rs, tests/dyna_q.rs]
+code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/n_step_sarsa.rs, src/dyna_q.rs, src/sarsa_lambda.rs, src/q_lambda.rs, src/traces.rs, src/error.rs]
+tests: [tests/step_wise.rs, tests/n_step_agent.rs, tests/dyna_q.rs, tests/eligibility_traces.rs]
 ---
 # Step-wise learning
 
-`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa` and `DynaQ` driven one step at a time by
-their caller, with no environment: for a game engine's frame, a simulator that calls out, or a web
+`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa`, `DynaQ`, `SarsaLambda` and `QLambda` driven
+one step at a time by their caller, with no environment: for a game engine's frame, a simulator that calls out, or a web
 service where the next state comes in a later request.
 
 ## How it works
@@ -21,7 +21,10 @@ led to. `NStepSarsa`'s agent keeps the steps whose n rewards aren't all known ye
 updates the value of the action taken n steps before, once there have been n, and `terminate` or
 `truncate` updates those still waiting, oldest first, as `learn` does at the end of an episode.
 `DynaQ`'s agent updates as Q-learning does, remembers the step, and makes its planning updates
-before it returns, the end of an episode included: see [Dyna-Q](dyna-q.md). What it has learned
+before it returns, the end of an episode included: see [Dyna-Q](dyna-q.md). The agents of
+`SarsaLambda` and `QLambda` update, at each call that learns, every action traced in the episode,
+and drop the traces when it ends: see [Eligibility traces](eligibility-traces.md). What it has
+learned
 is a `QTable`, read with `table` at any time or taken with `into_table`. The table is a policy, so
 it acts on the best it knows without learning or exploring.
 
@@ -56,6 +59,10 @@ it acts on the best it knows without learning or exploring.
   settings, seed and calls, bit for bit.
 - With 0 planning steps, `DynaQ`'s agent gives the same actions and table as `QLearning`'s.
 - `into_table` drops what `DynaQ`'s agent remembers, along with the last action.
+- With a lambda of 0, the agents of `SarsaLambda` and `QLambda` give the same actions and table
+  as those of `Sarsa` and `QLearning`, with either kind of trace.
+- `terminate` and `truncate` drop the traces of `SarsaLambda` and `QLambda` after their update,
+  and so does `into_table`. Lambda is checked by `agent` after the other settings.
 - `MonteCarlo` isn't step-wise yet.
 
 ## Not obvious

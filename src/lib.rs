@@ -20,10 +20,13 @@
 //! # Ok::<(), reinforcement::ReinforcementError>(())
 //! ```
 //!
-//! [`Sarsa`], [`QLearning`], [`ExpectedSarsa`], [`NStepSarsa`], [`DynaQ`] and [`MonteCarlo`]
-//! keep a value for every state and action they meet, in a [`QTable`], so they are for
-//! environments with few enough states to list. [`DynaQ`] also remembers what each action led to
-//! and replays it, which learns in fewer episodes where an action always leads to the same place.
+//! [`Sarsa`], [`QLearning`], [`ExpectedSarsa`], [`NStepSarsa`], [`DynaQ`], [`SarsaLambda`],
+//! [`QLambda`] and [`MonteCarlo`] keep a value for every state and action they meet, in a
+//! [`QTable`], so they are for environments with few enough states to list. [`DynaQ`] also
+//! remembers what each action led to and replays it, which learns in fewer episodes where an
+//! action always leads to the same place. [`SarsaLambda`] and [`QLambda`] keep an eligibility
+//! trace of the actions taken in an episode, so a reward reaches the actions that led to it in
+//! the same episode.
 //!
 //! When the caller owns the loop, as a game engine or a web service does, all but
 //! `MonteCarlo` can learn a step at a time instead: `agent` on their settings returns an
@@ -58,12 +61,15 @@ mod plan;
 mod planning;
 mod policy;
 mod policy_iteration;
+mod q_lambda;
 mod q_learning;
 mod q_table;
 mod random;
 mod sarsa;
+mod sarsa_lambda;
 mod schedule;
 mod tabular;
+mod traces;
 mod value_iteration;
 
 pub use agent::Agent;
@@ -79,9 +85,11 @@ pub use n_step_sarsa::NStepSarsa;
 pub use plan::Plan;
 pub use policy::Policy;
 pub use policy_iteration::PolicyIteration;
+pub use q_lambda::QLambda;
 pub use q_learning::QLearning;
 pub use q_table::QTable;
 pub use sarsa::Sarsa;
+pub use sarsa_lambda::SarsaLambda;
 pub use schedule::Schedule;
 pub use value_iteration::ValueIteration;
 

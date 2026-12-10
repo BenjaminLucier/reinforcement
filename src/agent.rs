@@ -5,11 +5,13 @@ use crate::dyna_q::Memory;
 use crate::q_table::value_in;
 use crate::random::Random;
 use crate::tabular::{Settings, Target, choose, expected, update};
-use crate::{QTable, ReinforcementError, Result};
+use crate::traces::{Trace, Traces};
+use crate::{QTable, ReinforcementError, Result, Schedule};
 
 /// A learner driven a step at a time by its caller: [`Sarsa`](crate::Sarsa),
 /// [`QLearning`](crate::QLearning), [`ExpectedSarsa`](crate::ExpectedSarsa),
-/// [`NStepSarsa`](crate::NStepSarsa) or [`DynaQ`](crate::DynaQ), with no
+/// [`NStepSarsa`](crate::NStepSarsa), [`DynaQ`](crate::DynaQ),
+/// [`SarsaLambda`](crate::SarsaLambda) or [`QLambda`](crate::QLambda), with no
 /// [`Environment`](crate::Environment) and no loop of its own.
 ///
 /// It is for when something else owns the loop: a game engine's frame, a simulator that calls
@@ -22,7 +24,9 @@ use crate::{QTable, ReinforcementError, Result};
 /// to. [`NStepSarsa`](crate::NStepSarsa) waits for the next n rewards, so a step updates the
 /// value of the action n steps before it, and the end of an episode updates those still
 /// waiting. [`DynaQ`](crate::DynaQ) learns as Q-learning does from each step, remembers what
-/// the step led to, and then replays steps it remembers.
+/// the step led to, and then replays steps it remembers. [`SarsaLambda`](crate::SarsaLambda)
+/// and [`QLambda`](crate::QLambda) update, after each step, every action taken recently in the
+/// episode, each by its eligibility trace.
 ///
 /// What it has learned is a [`QTable`], read at any time with [`table`](Agent::table). The table
 /// is a [`Policy`](crate::Policy), so it acts on the best it knows without learning or exploring.
@@ -59,6 +63,9 @@ pub struct Agent<S, A> {
     waiting: VecDeque<(S, A, f64)>,
     /// For Dyna-Q, what each action taken has led to, last time. Always empty otherwise.
     memory: Memory<S, A>,
+    /// For SARSA(lambda) and Q(lambda), the eligibility traces of the episode under way.
+    /// Always empty otherwise, and between episodes.
+    traces: Traces<S, A>,
 }
 
 /// How an agent learns from the steps it is told of.
@@ -71,6 +78,12 @@ enum Rule {
     NStep(usize),
     /// Dyna-Q: as Q-learning from each step, then this many updates replayed from memory.
     Dyna(usize),
+    /// SARSA(lambda): as SARSA from each step, with the update shared among the actions taken
+    /// recently by their traces.
+    SarsaLambda(Trace),
+    /// Watkins's Q(lambda): as Q-learning from each step, with the update shared among the
+    /// actions taken recently by their traces, which are cut after an exploring action.
+    QLambda(Trace),
 }
 
 impl<S, A> Agent<S, A>
@@ -102,6 +115,24 @@ where
         Ok(Self::with_rule(settings, Rule::Dyna(planning_steps)))
     }
 
+    /// A SARSA(lambda) agent with checked settings, or with `watkins` a Q(lambda) one, that has
+    /// learned nothing yet.
+    pub(crate) fn lambda(settings: &Settings, trace: Trace, watkins: bool) -> Result<Self> {
+        settings.check()?;
+        if !(0.0..=1.0).contains(&trace.lambda) {
+            return Err(ReinforcementError::InvalidParameter {
+                name: "lambda",
+                reason: "must be from 0 to 1",
+            });
+        }
+        let rule = if watkins {
+            Rule::QLambda(trace)
+        } else {
+            Rule::SarsaLambda(trace)
+        };
+        Ok(Self::with_rule(settings, rule))
+    }
+
     /// An agent that has learned nothing yet, from settings already checked.
     fn with_rule(settings: &Settings, rule: Rule) -> Self {
         Self {
@@ -115,6 +146,7 @@ where
             last: None,
             waiting: VecDeque::new(),
             memory: Memory::new(),
+            traces: Traces::new(),
         }
     }
 
@@ -206,6 +238,10 @@ where
                 let seen = discounted(&self.waiting, self.settings.discount, None);
                 self.update_oldest(seen);
             }
+        } else if let Rule::SarsaLambda(trace) | Rule::QLambda(trace) = self.rule {
+            // Nothing follows, so the error is from the reward alone.
+            self.update_traced(from, action, reward, trace);
+            self.traces.clear();
         } else {
             let rate = self
                 .settings
@@ -253,6 +289,8 @@ where
             let seen = discounted(&self.waiting, self.settings.discount, Some(ahead));
             self.update_oldest(seen);
         }
+        // Traces are of one episode.
+        self.traces.clear();
         self.episodes += 1;
         Ok(())
     }
@@ -273,7 +311,7 @@ where
 
     /// Finishes, and returns what has been learned. An episode under way is dropped, and its
     /// last action is not learned from, nor, for n-step SARSA, the steps still waiting for
-    /// their n rewards.
+    /// their n rewards. Eligibility traces are dropped with it.
     ///
     /// ```
     /// use reinforcement::Sarsa;
@@ -348,6 +386,12 @@ where
             Rule::NStep(steps) => {
                 return Ok(self.advance_n_step(from, action, reward, state, actions, steps));
             }
+            Rule::SarsaLambda(trace) => {
+                return Ok(self.advance_sarsa_lambda(from, action, reward, state, actions, trace));
+            }
+            Rule::QLambda(trace) => {
+                return Ok(self.advance_q_lambda(from, action, reward, state, actions, trace));
+            }
         };
         let rate = self
             .settings
@@ -406,6 +450,74 @@ where
             self.update_oldest(seen);
         }
         next
+    }
+
+    /// `advance` for SARSA(lambda), once the call is known to be valid: chooses the next action
+    /// first, as SARSA does, updates every traced value from the reward plus the value of that
+    /// action, and decays the traces.
+    fn advance_sarsa_lambda(
+        &mut self,
+        from: S,
+        action: A,
+        reward: f64,
+        state: &S,
+        actions: &[A],
+        trace: Trace,
+    ) -> A {
+        let next = choose(&self.table, state, actions, self.epsilon, &mut self.random);
+        let seen = reward + self.settings.discount * self.table.value(state, &next);
+        self.update_traced(from, action, seen, trace);
+        self.traces.decay(self.settings.discount * trace.lambda);
+        next
+    }
+
+    /// `advance` for Watkins's Q(lambda), once the call is known to be valid: updates every
+    /// traced value from the reward plus the best value in `state`, then chooses the next action,
+    /// as Q-learning does. The traces decay if that action is among the best there, and are cut
+    /// if it is an exploring one: what follows it says nothing about acting at the best.
+    fn advance_q_lambda(
+        &mut self,
+        from: S,
+        action: A,
+        reward: f64,
+        state: &S,
+        actions: &[A],
+        trace: Trace,
+    ) -> A {
+        let seen = reward + self.settings.discount * highest(&self.table, state, actions);
+        self.update_traced(from, action, seen, trace);
+        let next = choose(&self.table, state, actions, self.epsilon, &mut self.random);
+        // A random action that happens to be among the best counts as one of the best, as in the
+        // book, so nothing is cut that needn't be.
+        if self.table.value(state, &next) >= highest(&self.table, state, actions) {
+            self.traces.decay(self.settings.discount * trace.lambda);
+        } else {
+            self.traces.clear();
+        }
+        next
+    }
+
+    /// Marks `action` in `from` as just taken and moves every traced value by its rate, the
+    /// error between what was `seen` and the value of `action` in `from`, and its trace.
+    ///
+    /// The visit count of `action` in `from` goes up by one, as for a one-step update. By
+    /// visits, each traced value moves at 1 over its own count; otherwise all at this episode's
+    /// rate. With only that pair traced, at 1, it is the one-step update bit for bit.
+    fn update_traced(&mut self, from: S, action: A, seen: f64, trace: Trace) {
+        let rate = self
+            .settings
+            .rate(&mut self.visits, &from, &action, self.episodes);
+        let error = seen - self.table.value(&from, &action);
+        self.traces.visit(from, action, trace.accumulating);
+        let by_visits = self.settings.learning_rate == Schedule::InverseVisits;
+        let visits = &self.visits;
+        self.traces.update(&mut self.table, error, |state, action| {
+            if by_visits {
+                1.0 / visits.value(state, action)
+            } else {
+                rate
+            }
+        });
     }
 
     /// Dyna-Q's planning: `planning_steps` Q-learning updates, each of a remembered step drawn
