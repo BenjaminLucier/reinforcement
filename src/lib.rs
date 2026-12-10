@@ -28,8 +28,12 @@
 //! An environment whose rules can be read is a [`Model`]. [`ValueIteration`] and
 //! [`PolicyIteration`] [`Plan`] from it, working out the best way to act without acting.
 //!
+//! [`bandits`] are for choosing among a few arms with no state, one pull at a time. They are
+//! asked which arm to pull and told what it paid, so the caller runs the loop.
+//!
 //! The same settings and seed give the same result on every machine.
 
+pub mod bandits;
 mod environment;
 pub mod environments;
 mod error;

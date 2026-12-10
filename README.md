@@ -37,6 +37,10 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`ValueIteration`** and **`PolicyIteration`**: work out the best way to act from a model,
   without acting. They return a `QTable` too.
 - **`evaluate`**: the average return of a policy over a number of episodes.
+- **Bandits**, in `reinforcement::bandits`: which of a few arms to pull, learned one pull at a
+  time. They are asked for an arm and told what it paid, so they fit a web request as well as a
+  simulation. `EpsilonGreedy`, `Ucb1` and `ThompsonSampling`, and `BernoulliArms` to try them
+  on.
 
 Environments to try things on, in `reinforcement::environments`. All but `TicTacToe` and
 `Blackjack` are models too:
@@ -50,8 +54,8 @@ Environments to try things on, in `reinforcement::environments`. All but `TicTac
 - **`Taxi`**: a passenger to pick up and set down where they want to go.
 - **`Blackjack`**: a hand of cards against a dealer, decided by chance as much as by play.
 
-The same settings and seed give the same result on every machine. The only dependency is
-`thiserror`.
+The same settings and seed give the same result on every machine. The dependencies are
+`thiserror` and `libm`, whose logarithm is the same on every machine.
 
 ## Example
 
@@ -81,7 +85,6 @@ fn main() -> reinforcement::Result<()> {
 ## Roadmap
 
 - **More tabular methods:** eligibility traces
-- **Bandits:** epsilon-greedy, UCB and Thompson sampling
 - **More environments:** the gridworlds the textbooks use
 
 Deep reinforcement learning is out of scope.
