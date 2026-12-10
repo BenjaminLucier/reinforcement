@@ -25,4 +25,21 @@ pub enum ReinforcementError {
         /// The reward.
         value: f64,
     },
+
+    /// A [`Model`](crate::Model) that contradicts itself: a state listed twice, a transition
+    /// to a state it doesn't list, or an action whose probabilities don't add up to 1.
+    #[error("invalid model: {reason}")]
+    InvalidModel {
+        /// What is wrong with it.
+        reason: &'static str,
+    },
+
+    /// Planning reached its cap on sweeps before the values settled. Raise the cap or the
+    /// tolerance, or lower the discount: with a discount of 1, a problem where some state can
+    /// never reach an ending may have no answer.
+    #[error("values not settled within {sweeps} sweeps")]
+    NotConverged {
+        /// The cap that was reached.
+        sweeps: usize,
+    },
 }

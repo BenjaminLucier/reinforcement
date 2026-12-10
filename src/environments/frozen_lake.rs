@@ -1,6 +1,6 @@
 use super::grid::{Cell, Direction};
 use crate::random::Random;
-use crate::{End, Environment, ReinforcementError, Result, Step};
+use crate::{End, Environment, Model, ReinforcementError, Result, Step, Transition};
 
 /// What a cell of a [`FrozenLake`] is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -171,6 +171,19 @@ impl FrozenLake {
     }
 }
 
+impl FrozenLake {
+    /// Where a move in `direction` from `cell` ends, and what it is worth.
+    fn slid(&self, cell: Cell, direction: Direction) -> (Cell, f64) {
+        let state = cell.step(direction, self.rows(), self.columns);
+        let reward = if self.tile(state) == Some(Tile::Goal) {
+            1.0
+        } else {
+            0.0
+        };
+        (state, reward)
+    }
+}
+
 impl Default for FrozenLake {
     fn default() -> Self {
         Self::new()
@@ -205,12 +218,44 @@ impl Environment for FrozenLake {
         } else {
             *action
         };
-        self.position = self.position.step(direction, self.rows(), self.columns);
-        let tile = self.tile(self.position);
+        let (state, reward) = self.slid(self.position, direction);
+        self.position = state;
         Step {
-            state: self.position,
-            reward: if tile == Some(Tile::Goal) { 1.0 } else { 0.0 },
-            end: (tile != Some(Tile::Frozen)).then_some(End::Terminated),
+            state,
+            reward,
+            end: (self.tile(state) != Some(Tile::Frozen)).then_some(End::Terminated),
         }
+    }
+}
+
+impl Model for FrozenLake {
+    /// Every cell, row by row from the top left, holes and goals included.
+    fn states(&self) -> Vec<Cell> {
+        (0..self.rows())
+            .flat_map(|row| (0..self.columns).map(move |column| Cell::new(row, column)))
+            .collect()
+    }
+
+    /// On slippery ice three transitions, a third each: where the move was aimed, and a
+    /// quarter turn to its left and to its right. They can lead to the same cell. On firm ice
+    /// one.
+    fn transitions(&self, state: &Cell, action: &Direction) -> Vec<Transition<Cell>> {
+        let (directions, probability) = if self.slippery {
+            let sides = vec![*action, action.turned_left(), action.turned_right()];
+            (sides, 1.0 / 3.0)
+        } else {
+            (vec![*action], 1.0)
+        };
+        directions
+            .into_iter()
+            .map(|direction| {
+                let (state, reward) = self.slid(*state, direction);
+                Transition {
+                    probability,
+                    state,
+                    reward,
+                }
+            })
+            .collect()
     }
 }

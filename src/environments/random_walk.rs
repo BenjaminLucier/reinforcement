@@ -1,5 +1,5 @@
 use crate::random::Random;
-use crate::{End, Environment, Step};
+use crate::{End, Environment, Model, Step, Transition};
 
 /// A walk along a row of states that steps left or right at random, with nothing to decide.
 ///
@@ -96,6 +96,17 @@ impl RandomWalk {
     fn start(&self) -> usize {
         self.states.div_ceil(2)
     }
+
+    /// What a step that lands on `state` is worth.
+    fn reward(&self, state: usize) -> f64 {
+        if state == 0 {
+            self.left_reward
+        } else if state > self.states {
+            1.0
+        } else {
+            0.0
+        }
+    }
 }
 
 /// `part` over `whole`. Both count states, far fewer than 2^53.
@@ -137,17 +148,33 @@ impl Environment for RandomWalk {
         } else {
             self.position = (self.position + 1).min(self.states + 1);
         }
-        let (reward, end) = if self.position == 0 {
-            (self.left_reward, Some(End::Terminated))
-        } else if self.position > self.states {
-            (1.0, Some(End::Terminated))
-        } else {
-            (0.0, None)
-        };
+        let ended = self.position == 0 || self.position > self.states;
         Step {
             state: self.position,
-            reward,
-            end,
+            reward: self.reward(self.position),
+            end: ended.then_some(End::Terminated),
         }
+    }
+}
+
+impl Model for RandomWalk {
+    /// From the left end, 0, to the right end, one past the last state.
+    ///
+    /// [`RandomWalk::states`] counts the states between the ends, so call this one as
+    /// `Model::states(&walk)`.
+    fn states(&self) -> Vec<usize> {
+        (0..=self.states + 1).collect()
+    }
+
+    /// Half the time one state left, and half the time one state right.
+    fn transitions(&self, state: &usize, _action: &()) -> Vec<Transition<usize>> {
+        [state.saturating_sub(1), (state + 1).min(self.states + 1)]
+            .into_iter()
+            .map(|next| Transition {
+                probability: 0.5,
+                state: next,
+                reward: self.reward(next),
+            })
+            .collect()
     }
 }

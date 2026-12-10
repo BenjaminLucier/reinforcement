@@ -24,6 +24,9 @@
 //! meet, in a [`QTable`], so they are for environments with few enough states to list.
 //! [`evaluate`] measures how well a policy does.
 //!
+//! An environment whose rules can be read is a [`Model`]. [`ValueIteration`] and
+//! [`PolicyIteration`] [`Plan`] from it, working out the best way to act without acting.
+//!
 //! The same settings and seed give the same result on every machine.
 
 mod environment;
@@ -32,24 +35,33 @@ mod error;
 mod evaluate;
 mod expected_sarsa;
 mod learn;
+mod model;
+mod plan;
+mod planning;
 mod policy;
+mod policy_iteration;
 mod q_learning;
 mod q_table;
 mod random;
 mod sarsa;
 mod schedule;
 mod tabular;
+mod value_iteration;
 
 pub use environment::{End, Environment, Step};
 pub use error::{ReinforcementError, Result};
 pub use evaluate::{Evaluation, evaluate};
 pub use expected_sarsa::ExpectedSarsa;
 pub use learn::Learn;
+pub use model::{Model, Transition};
+pub use plan::Plan;
 pub use policy::Policy;
+pub use policy_iteration::PolicyIteration;
 pub use q_learning::QLearning;
 pub use q_table::QTable;
 pub use sarsa::Sarsa;
 pub use schedule::Schedule;
+pub use value_iteration::ValueIteration;
 
 /// Compiles the README's example.
 #[cfg(doctest)]
