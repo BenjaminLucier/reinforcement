@@ -11,16 +11,20 @@ use crate::Policy;
 #[derive(Debug, Clone)]
 pub struct QTable<S, A> {
     values: HashMap<S, HashMap<A, f64>>,
+    initial: f64,
 }
 
 impl<S: Eq + Hash, A: Eq + Hash> QTable<S, A> {
-    pub(crate) fn new() -> Self {
+    /// An empty table, where everything is worth `initial` until it is tried.
+    pub(crate) fn new(initial: f64) -> Self {
         Self {
             values: HashMap::new(),
+            initial,
         }
     }
 
-    /// The value of taking `action` in `state`: 0 if that was never tried.
+    /// The value of taking `action` in `state`. What was never tried is worth the value the
+    /// table started with: 0, unless `with_initial_value` set another.
     ///
     /// ```
     /// use reinforcement::environments::TicTacToe;
@@ -37,7 +41,12 @@ impl<S: Eq + Hash, A: Eq + Hash> QTable<S, A> {
     /// # Ok::<(), reinforcement::ReinforcementError>(())
     /// ```
     pub fn value(&self, state: &S, action: &A) -> f64 {
-        value_in(self.row(state), action)
+        value_in(self.row(state), action, self.initial)
+    }
+
+    /// What everything was worth before it was tried.
+    pub(crate) fn initial(&self) -> f64 {
+        self.initial
     }
 
     /// How many states have a value for at least one action.
@@ -50,7 +59,7 @@ impl<S: Eq + Hash, A: Eq + Hash> QTable<S, A> {
         self.values.get(state)
     }
 
-    /// The value of taking `action` in `state`, to change. It starts at 0.
+    /// The value of taking `action` in `state`, to change. It starts at the initial value.
     pub(crate) fn value_mut(&mut self, state: &S, action: &A) -> &mut f64
     where
         S: Clone,
@@ -60,23 +69,29 @@ impl<S: Eq + Hash, A: Eq + Hash> QTable<S, A> {
             .entry(state.clone())
             .or_default()
             .entry(action.clone())
-            .or_insert(0.0)
+            .or_insert(self.initial)
     }
 }
 
-/// The value of `action` in one state's `row`: 0 if it was never tried.
-pub(crate) fn value_in<A: Eq + Hash>(row: Option<&HashMap<A, f64>>, action: &A) -> f64 {
-    row.and_then(|row| row.get(action)).copied().unwrap_or(0.0)
+/// The value of `action` in one state's `row`: `initial` if it was never tried.
+pub(crate) fn value_in<A: Eq + Hash>(
+    row: Option<&HashMap<A, f64>>,
+    action: &A,
+    initial: f64,
+) -> f64 {
+    row.and_then(|row| row.get(action))
+        .copied()
+        .unwrap_or(initial)
 }
 
 impl<S: Eq + Hash, A: Eq + Hash> Policy<S, A> for QTable<S, A> {
     /// The action with the highest value. Ties go to the one listed first, which is also what a
-    /// state never met gets, since everything there is worth 0.
+    /// state never met gets, since everything there is worth the same.
     fn act<'a>(&self, state: &S, actions: &'a [A]) -> Option<&'a A> {
         let row = self.row(state);
         let mut best: Option<(&A, f64)> = None;
         for action in actions {
-            let value = value_in(row, action);
+            let value = value_in(row, action, self.initial);
             if best.is_none_or(|(_, highest)| value > highest) {
                 best = Some((action, value));
             }

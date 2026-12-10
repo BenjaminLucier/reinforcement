@@ -1,6 +1,6 @@
 ---
-code: [src/environment.rs, src/learn.rs, src/policy.rs, src/q_table.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/environments/time_limit.rs, src/random.rs, src/error.rs]
-tests: [tests/sarsa.rs, tests/q_learning.rs, tests/expected_sarsa.rs, tests/time_limit.rs]
+code: [src/environment.rs, src/learn.rs, src/policy.rs, src/q_table.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/schedule.rs, src/environments/time_limit.rs, src/random.rs, src/error.rs]
+tests: [tests/sarsa.rs, tests/q_learning.rs, tests/expected_sarsa.rs, tests/time_limit.rs, tests/schedules.rs]
 ---
 # Learning
 
@@ -27,13 +27,26 @@ of the best action in the next state, whichever action it goes on to take.
 each counted as often as it would be taken there: the best one most of the time, and any of them
 when the action is random.
 
+Epsilon and the learning rate are each a number, or a schedule that changes the number from one
+episode to the next. Values start at an initial value, which is 0 unless set.
+
 What they return is the table of values. As a policy, the table takes the action valued most.
 
 ## Rules
 - Settings are checked when learning starts, not when they are set. The learning rate is above 0
   and at most 1, the discount and epsilon are from 0 to 1, and there is at least one episode.
-- The defaults are 10,000 episodes, a learning rate of 0.1, a discount of 1, an epsilon of 0.1 and
-  a seed of 0.
+- The defaults are 10,000 episodes, a learning rate of 0.1, a discount of 1, an epsilon of 0.1, an
+  initial value of 0 and a seed of 0.
+- A schedule is constant, linear, exponential or by visits. Episodes are counted from 0.
+  - Linear starts at `from`, moves evenly, reaches `to` after `episodes` episodes and stays there.
+  - Exponential starts at `from` and after each episode is `decay` times as far from `to`.
+  - By visits is 1 over the number of times the action was taken in the state, this time
+    included. It is for the learning rate only, and is refused as an epsilon.
+- A schedule's value holds for a whole episode. A number is a constant schedule.
+- Every value a schedule takes must be in the setting's range: both ends of a linear or
+  exponential one are checked. A linear schedule takes at least 1 episode, and a decay is from 0
+  to 1.
+- The initial value must be finite.
 - The same settings and seed give the same table on every machine, if the environment repeats
   itself too.
 - While learning, actions with the same value are each as likely to be taken.
@@ -49,7 +62,7 @@ What they return is the table of values. As a policy, the table takes the action
   episode. A reset starts its count again. A limit of 0 panics.
 - A state where the episode isn't over and no action is listed is refused.
 - A reward that is NaN or infinite is refused.
-- What was never tried is worth 0.
+- What was never tried is worth the initial value.
 - The table's policy gives ties to the action listed first, so a state never met gets the first
   action. With no actions it gives none.
 - States and actions must be usable as keys, or learning doesn't compile.
@@ -66,11 +79,20 @@ five steps, all three methods still learn 2. Were the cut-off taken for an endin
 A time limit only leaves values unchanged if nothing depends on how many steps are left. Where
 something does, the count belongs in the state and running out is a terminated episode.
 
-Values start at 0 and there is no setting for it. Starting higher makes an agent try everything
-once, which is worth adding when an environment needs it.
+An initial value above any return the environment can give makes every untried action look
+better than the tried ones, so each gets tried even with an epsilon of 0. With four arms paying
+different amounts and no random actions, starting at 0 sticks with whichever arm was pulled first,
+and starting at 5 finds the best arm every time.
 
-Epsilon stays the same throughout. SARSA learns the values of the policy it follows, random
-actions included, so with a fixed epsilon it learns to keep away from moves that are only good
+A learning rate by visits makes a value the plain average of what was seen, which is right when
+the environment doesn't change and slow to follow one that does. Its count is of the action in
+the state, not of episodes.
+
+An exponential schedule is worked out by repeated multiplying, not with `powi`, so that it gives
+the same value on every machine.
+
+With a fixed epsilon, SARSA learns the values of the policy it follows, random
+actions included, so it learns to keep away from moves that are only good
 if no slip follows. Q-learning's values are those of always taking the best action, so they don't
 depend on epsilon. In a corridor of four squares where half the moves are random, Q-learning
 values the first step towards the exit at -3, the cost of the shortest way. Acting that way

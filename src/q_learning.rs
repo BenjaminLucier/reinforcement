@@ -1,7 +1,7 @@
 use std::hash::Hash;
 
 use crate::tabular::{Settings, Target};
-use crate::{Environment, Learn, QTable, Result};
+use crate::{Environment, Learn, QTable, Result, Schedule};
 
 /// Q-learning: learns the value of every state and action by acting, and from the best it
 /// could do next.
@@ -29,18 +29,19 @@ pub struct QLearning {
 }
 
 impl QLearning {
-    /// 10,000 episodes, a `learning_rate` of 0.1, a `discount` of 1, an `epsilon` of 0.1 and a
-    /// seed of 0.
+    /// 10,000 episodes, a `learning_rate` of 0.1, a `discount` of 1, an `epsilon` of 0.1, an
+    /// `initial_value` of 0 and a seed of 0.
     pub fn new() -> Self {
         Self {
             settings: Settings::new(),
         }
     }
 
-    /// How far each step moves a value towards what was just seen: above 0, and at most 1.
+    /// How far each step moves a value towards what was just seen: above 0, and at most 1. A
+    /// number, or a [`Schedule`] to change it while learning.
     #[must_use]
-    pub fn with_learning_rate(mut self, learning_rate: f64) -> Self {
-        self.settings.learning_rate = learning_rate;
+    pub fn with_learning_rate(mut self, learning_rate: impl Into<Schedule>) -> Self {
+        self.settings.learning_rate = learning_rate.into();
         self
     }
 
@@ -53,10 +54,19 @@ impl QLearning {
     }
 
     /// How often to take a random action while learning, to try what looks worse: from 0,
-    /// never, to 1, always.
+    /// never, to 1, always. A number, or a [`Schedule`] to change it while learning.
     #[must_use]
-    pub fn with_epsilon(mut self, epsilon: f64) -> Self {
-        self.settings.epsilon = epsilon;
+    pub fn with_epsilon(mut self, epsilon: impl Into<Schedule>) -> Self {
+        self.settings.epsilon = epsilon.into();
+        self
+    }
+
+    /// What an action is taken to be worth before it is tried. Set above any return the
+    /// environment can give, it makes every action look better than those already tried, so
+    /// each gets tried.
+    #[must_use]
+    pub fn with_initial_value(mut self, initial_value: f64) -> Self {
+        self.settings.initial_value = initial_value;
         self
     }
 
