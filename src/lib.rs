@@ -20,8 +20,9 @@
 //! # Ok::<(), reinforcement::ReinforcementError>(())
 //! ```
 //!
-//! [`Sarsa`], [`QLearning`] and [`ExpectedSarsa`] keep a value for every state and action they
-//! meet, in a [`QTable`], so they are for environments with few enough states to list.
+//! [`Sarsa`], [`QLearning`], [`ExpectedSarsa`] and [`MonteCarlo`] keep a value for every state
+//! and action they meet, in a [`QTable`], so they are for environments with few enough states to
+//! list.
 //! [`evaluate`] measures how well a policy does.
 //!
 //! An environment whose rules can be read is a [`Model`]. [`ValueIteration`] and
@@ -36,6 +37,7 @@ mod evaluate;
 mod expected_sarsa;
 mod learn;
 mod model;
+mod monte_carlo;
 mod plan;
 mod planning;
 mod policy;
@@ -54,6 +56,7 @@ pub use evaluate::{Evaluation, evaluate};
 pub use expected_sarsa::ExpectedSarsa;
 pub use learn::Learn;
 pub use model::{Model, Transition};
+pub use monte_carlo::MonteCarlo;
 pub use plan::Plan;
 pub use policy::Policy;
 pub use policy_iteration::PolicyIteration;

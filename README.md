@@ -24,6 +24,8 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`QLearning`**: the same, but it learns the best way, however much it explores.
 - **`ExpectedSarsa`**: learns the safe way as `Sarsa` does, with less noise, by averaging over
   what it could do next.
+- **`MonteCarlo`**: learns from whole episodes, moving each value towards the average of what
+  followed. It learns nothing until an episode is over, so every episode must end.
 - **`Schedule`**: lets epsilon and the learning rate change while learning, falling evenly or by
   a share each episode. An initial value above any return gets every action tried.
 - **`Policy`**, what learning returns: it picks the action to take in a state. A `QTable` is one,
@@ -76,7 +78,7 @@ fn main() -> reinforcement::Result<()> {
 
 ## Roadmap
 
-- **More tabular methods:** Monte Carlo control, n-step and eligibility traces
+- **More tabular methods:** n-step and eligibility traces
 - **Bandits:** epsilon-greedy, UCB and Thompson sampling
 - **More environments:** the gridworlds the textbooks use
 
