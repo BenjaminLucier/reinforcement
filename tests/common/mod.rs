@@ -107,3 +107,48 @@ impl<S, A> Policy<S, A> for First {
         actions.first()
     }
 }
+
+/// Plays the episodes it is given in turn, one reward a step, and starts over after the last.
+/// A reset starts the next episode.
+pub(crate) struct Scripted {
+    pub(crate) episodes: Vec<Vec<f64>>,
+    pub(crate) episode: usize,
+    pub(crate) step: usize,
+}
+
+impl Scripted {
+    /// Starts before the first episode: the first reset begins it.
+    pub(crate) fn new(episodes: Vec<Vec<f64>>) -> Self {
+        let episode = episodes.len() - 1;
+        Self {
+            episodes,
+            episode,
+            step: 0,
+        }
+    }
+}
+
+impl Environment for Scripted {
+    type State = ();
+    type Action = ();
+
+    fn reset(&mut self) {
+        self.episode = (self.episode + 1) % self.episodes.len();
+        self.step = 0;
+    }
+
+    fn actions(&self, _state: &()) -> Vec<()> {
+        vec![()]
+    }
+
+    fn step(&mut self, _action: &()) -> Step<()> {
+        let rewards = &self.episodes[self.episode];
+        let reward = rewards[self.step];
+        self.step += 1;
+        Step {
+            state: (),
+            reward,
+            end: (self.step == rewards.len()).then_some(End::Terminated),
+        }
+    }
+}

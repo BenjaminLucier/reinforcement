@@ -80,4 +80,5 @@ A policy that never ends but costs nothing, such as aiming at a wall on the froz
 down, but there are thousands of boards to list and its learners do well enough. Blackjack's
 outcome when sticking hangs on the dealer's whole draw, which would have to be worked out card by
 card. A time limit's count of steps isn't in the state, so what a step does can't be read from
-the state alone.
+the state alone. A `Recorder` is a model when what it records is, since recording changes no
+step.

@@ -19,6 +19,8 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
   step. Write your own with three methods.
 - **`TimeLimit`**: cuts the episodes of an environment short. A step says whether its episode
   ended or was cut short, so a time limit doesn't change what is learned.
+- **`Recorder`**: records each episode played through an environment, its return, length and
+  end, so learning can be watched as a learning curve.
 - **`Sarsa`**: learns the value of every state and action by acting. For environments with few
   enough states to list. It allows for its own random moves, so it learns the safe way.
 - **`QLearning`**: the same, but it learns the best way, however much it explores.
@@ -36,7 +38,8 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
   that is and what it is worth.
 - **`ValueIteration`** and **`PolicyIteration`**: work out the best way to act from a model,
   without acting. They return a `QTable` too.
-- **`evaluate`**: the average return of a policy over a number of episodes.
+- **`evaluate`**: how well a policy does over a number of episodes: the mean return with its
+  standard error, the spread and range of the returns, and how long the episodes are.
 - **Bandits**, in `reinforcement::bandits`: which of a few arms to pull, learned one pull at a
   time. They are asked for an arm and told what it paid, so they fit a web request as well as a
   simulation. `EpsilonGreedy`, `Ucb1` and `ThompsonSampling`, and `BernoulliArms` to try them
@@ -68,7 +71,8 @@ fn main() -> reinforcement::Result<()> {
     let mut game = TicTacToe::new();
     let policy = Sarsa::new().with_episodes(50_000).learn(&mut game)?;
 
-    // Prints "mean return 0.977 over 10000 episodes".
+    // Prints "mean return 0.977 ± 0.002 over 10000 episodes, from -1.000 to 1.000,
+    // 3.4 steps on average".
     println!("{}", evaluate(&policy, &mut game, 10_000)?);
 
     // Ask it for a move.
@@ -81,6 +85,22 @@ fn main() -> reinforcement::Result<()> {
 
 [`examples/tic_tac_toe.rs`](examples/tic_tac_toe.rs) also plays a game and prints it:
 `cargo run --release --example tic_tac_toe`.
+
+A learner runs its own episodes. To watch it learn, learn through a `Recorder`:
+
+```rust
+use reinforcement::environments::{CliffWalking, Recorder};
+use reinforcement::{Learn, Sarsa};
+
+fn main() -> reinforcement::Result<()> {
+    let mut cliff = Recorder::new(CliffWalking::new());
+    Sarsa::new().with_learning_rate(0.5).with_episodes(500).learn(&mut cliff)?;
+
+    // The mean return of every 50 episodes, from -106.7 at first to about -25 by the end.
+    println!("{:?}", cliff.window_means(50));
+    Ok(())
+}
+```
 
 ## Roadmap
 
