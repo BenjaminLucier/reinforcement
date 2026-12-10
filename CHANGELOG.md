@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.21](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.20...v0.0.21) - 2026-12-10
+
+### Added
+
+- save a learned QTable and load it again ([#41](https://github.com/BenjaminLucier/reinforcement/pull/41))
+
 ## [0.0.20](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.19...v0.0.20) - 2026-12-10
 
 ### Added
