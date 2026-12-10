@@ -37,6 +37,7 @@ mod q_learning;
 mod q_table;
 mod random;
 mod sarsa;
+mod schedule;
 mod tabular;
 
 pub use environment::{End, Environment, Step};
@@ -48,6 +49,7 @@ pub use policy::Policy;
 pub use q_learning::QLearning;
 pub use q_table::QTable;
 pub use sarsa::Sarsa;
+pub use schedule::Schedule;
 
 /// Compiles the README's example.
 #[cfg(doctest)]

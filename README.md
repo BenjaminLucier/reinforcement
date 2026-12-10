@@ -24,6 +24,8 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`QLearning`**: the same, but it learns the best way, however much it explores.
 - **`ExpectedSarsa`**: learns the safe way as `Sarsa` does, with less noise, by averaging over
   what it could do next.
+- **`Schedule`**: lets epsilon and the learning rate change while learning, falling evenly or by
+  a share each episode. An initial value above any return gets every action tried.
 - **`Policy`**, what learning returns: it picks the action to take in a state. A `QTable` is one,
   and so is any rule of your own.
 - **`evaluate`**: the average return of a policy over a number of episodes.
