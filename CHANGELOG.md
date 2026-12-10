@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.11](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.10...v0.0.11) - 2026-12-10
+
+### Added
+
+- [**breaking**] add planning with a known model ([#21](https://github.com/BenjaminLucier/reinforcement/pull/21))
+
 ## [0.0.10](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.9...v0.0.10) - 2026-12-10
 
 ### Added
