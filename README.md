@@ -35,6 +35,8 @@ Environments to try things on, in `reinforcement::environments`:
 - **`TicTacToe`**: against an opponent who plays at random.
 - **`CliffWalking`**: a grid where the shortest way runs along a cliff's edge.
 - **`WindyGridworld`**: a grid where a wind blows the agent off the straight line.
+- **`RandomWalk`**: a walk with nothing to decide, where what each state is worth is known
+  exactly.
 
 The same settings and seed give the same result on every machine. The only dependency is
 `thiserror`.
