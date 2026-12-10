@@ -20,9 +20,10 @@
 //! # Ok::<(), reinforcement::ReinforcementError>(())
 //! ```
 //!
-//! [`Sarsa`], [`QLearning`], [`ExpectedSarsa`], [`NStepSarsa`] and [`MonteCarlo`] keep a value
-//! for every state and action they meet, in a [`QTable`], so they are for environments with few
-//! enough states to list.
+//! [`Sarsa`], [`QLearning`], [`ExpectedSarsa`], [`NStepSarsa`], [`DynaQ`] and [`MonteCarlo`]
+//! keep a value for every state and action they meet, in a [`QTable`], so they are for
+//! environments with few enough states to list. [`DynaQ`] also remembers what each action led to
+//! and replays it, which learns in fewer episodes where an action always leads to the same place.
 //!
 //! When the caller owns the loop, as a game engine or a web service does, all but
 //! `MonteCarlo` can learn a step at a time instead: `agent` on their settings returns an
@@ -34,6 +35,7 @@
 //!
 //! An environment whose rules can be read is a [`Model`]. [`ValueIteration`] and
 //! [`PolicyIteration`] [`Plan`] from it, working out the best way to act without acting.
+//! [`DynaQ`] needs no model: it plans from the one it learns by acting.
 //!
 //! [`bandits`] are for choosing among a few arms with no state, one pull at a time. They are
 //! asked which arm to pull and told what it paid, so the caller runs the loop.
@@ -42,6 +44,7 @@
 
 mod agent;
 pub mod bandits;
+mod dyna_q;
 mod environment;
 pub mod environments;
 mod error;
@@ -64,6 +67,7 @@ mod tabular;
 mod value_iteration;
 
 pub use agent::Agent;
+pub use dyna_q::DynaQ;
 pub use environment::{End, Environment, Step};
 pub use error::{ReinforcementError, Result};
 pub use evaluate::{Evaluation, evaluate};
