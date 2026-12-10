@@ -1,18 +1,20 @@
 use std::collections::VecDeque;
 use std::hash::Hash;
 
+use crate::double_q_learning::Halves;
 use crate::dyna_q::Memory;
 use crate::q_table::value_in;
 use crate::random::Random;
-use crate::tabular::{Settings, Target, choose, expected, update};
+use crate::tabular::{Settings, Target, choose, expected, greedy, update};
 use crate::traces::{Trace, Traces};
 use crate::{QTable, ReinforcementError, Result, Schedule};
 
 /// A learner driven a step at a time by its caller: [`Sarsa`](crate::Sarsa),
 /// [`QLearning`](crate::QLearning), [`ExpectedSarsa`](crate::ExpectedSarsa),
 /// [`NStepSarsa`](crate::NStepSarsa), [`DynaQ`](crate::DynaQ),
-/// [`SarsaLambda`](crate::SarsaLambda) or [`QLambda`](crate::QLambda), with no
-/// [`Environment`](crate::Environment) and no loop of its own.
+/// [`SarsaLambda`](crate::SarsaLambda), [`QLambda`](crate::QLambda) or
+/// [`DoubleQLearning`](crate::DoubleQLearning), with no [`Environment`](crate::Environment) and
+/// no loop of its own.
 ///
 /// It is for when something else owns the loop: a game engine's frame, a simulator that calls
 /// out, a web service where the next state comes in a later request. Make one with `agent` on
@@ -26,10 +28,12 @@ use crate::{QTable, ReinforcementError, Result, Schedule};
 /// waiting. [`DynaQ`](crate::DynaQ) learns as Q-learning does from each step, remembers what
 /// the step led to, and then replays steps it remembers. [`SarsaLambda`](crate::SarsaLambda)
 /// and [`QLambda`](crate::QLambda) update, after each step, every action taken recently in the
-/// episode, each by its eligibility trace.
+/// episode, each by its eligibility trace. [`DoubleQLearning`](crate::DoubleQLearning) tosses
+/// a coin at each update for which of its two tables to update.
 ///
 /// What it has learned is a [`QTable`], read at any time with [`table`](Agent::table). The table
 /// is a [`Policy`](crate::Policy), so it acts on the best it knows without learning or exploring.
+/// For double Q-learning it is the mean of the two tables.
 ///
 /// ```
 /// use reinforcement::{Policy, Sarsa};
@@ -47,6 +51,8 @@ use crate::{QTable, ReinforcementError, Result, Schedule};
 pub struct Agent<S, A> {
     settings: Settings,
     rule: Rule,
+    /// What has been learned. For double Q-learning, the mean of its two tables, kept up to date
+    /// with them: only the value updated changes at each update.
     table: QTable<S, A>,
     /// How often each action was taken in each state, for a learning rate that goes by it.
     visits: QTable<S, A>,
@@ -66,6 +72,8 @@ pub struct Agent<S, A> {
     /// For SARSA(lambda) and Q(lambda), the eligibility traces of the episode under way.
     /// Always empty otherwise, and between episodes.
     traces: Traces<S, A>,
+    /// For double Q-learning, its two tables. Always empty otherwise.
+    halves: Halves<S, A>,
 }
 
 /// How an agent learns from the steps it is told of.
@@ -84,6 +92,9 @@ enum Rule {
     /// Watkins's Q(lambda): as Q-learning from each step, with the update shared among the
     /// actions taken recently by their traces, which are cut after an exploring action.
     QLambda(Trace),
+    /// Double Q-learning: from each step, one of two tables, picked by a coin, towards the
+    /// reward plus the other's value of the action it values most ahead.
+    Double,
 }
 
 impl<S, A> Agent<S, A>
@@ -133,6 +144,12 @@ where
         Ok(Self::with_rule(settings, rule))
     }
 
+    /// A double Q-learning agent with checked settings, that has learned nothing yet.
+    pub(crate) fn double(settings: &Settings) -> Result<Self> {
+        settings.check()?;
+        Ok(Self::with_rule(settings, Rule::Double))
+    }
+
     /// An agent that has learned nothing yet, from settings already checked.
     fn with_rule(settings: &Settings, rule: Rule) -> Self {
         Self {
@@ -147,6 +164,7 @@ where
             waiting: VecDeque::new(),
             memory: Memory::new(),
             traces: Traces::new(),
+            halves: Halves::new(settings.initial_value),
         }
     }
 
@@ -242,6 +260,8 @@ where
             // Nothing follows, so the error is from the reward alone.
             self.update_traced(from, action, reward, trace);
             self.traces.clear();
+        } else if let Rule::Double = self.rule {
+            self.update_double(&from, &action, reward, None);
         } else {
             let rate = self
                 .settings
@@ -392,6 +412,17 @@ where
             Rule::QLambda(trace) => {
                 return Ok(self.advance_q_lambda(from, action, reward, state, actions, trace));
             }
+            Rule::Double => {
+                // Chosen after the update, as Q-learning does.
+                self.update_double(&from, &action, reward, Some((state, actions)));
+                return Ok(choose(
+                    &self.table,
+                    state,
+                    actions,
+                    self.epsilon,
+                    &mut self.random,
+                ));
+            }
         };
         let rate = self
             .settings
@@ -518,6 +549,31 @@ where
                 rate
             }
         });
+    }
+
+    /// Double Q-learning's update of `action` in `from`, which got `reward` and led to `next`, a
+    /// state and the actions there, or ended the episode. A coin picks the table to update:
+    /// the first on a draw of 0. If the episode goes on, that table picks the action it values
+    /// most in the next state, ties settled at random as when choosing, and the value learned
+    /// from is the reward plus the discounted value of that action in the other table. Then the
+    /// mean of the two is written into the table the agent shows.
+    ///
+    /// The random numbers drawn: the coin, then one for each tie the pick meets.
+    fn update_double(&mut self, from: &S, action: &A, reward: f64, next: Option<(&S, &[A])>) {
+        let first = self.random.below(2) == 0;
+        let picked = self.halves.pick(first);
+        let seen = match next {
+            Some((state, actions)) => {
+                let best = &actions[greedy(picked.learning, state, actions, &mut self.random)];
+                reward + self.settings.discount * picked.other.value(state, best)
+            }
+            None => reward,
+        };
+        let rate = self
+            .settings
+            .rate(picked.visits, from, action, self.episodes);
+        update(picked.learning, from, action, rate, seen);
+        *self.table.value_mut(from, action) = self.halves.mean(from, action);
     }
 
     /// Dyna-Q's planning: `planning_steps` Q-learning updates, each of a remembered step drawn

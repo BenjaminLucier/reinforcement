@@ -27,8 +27,10 @@ of the best action in the next state, whichever action it goes on to take.
 `NStepSarsa` learns from the next n rewards before the value it reaches: see
 [n-step SARSA](n-step-sarsa.md). `SarsaLambda` and `QLambda` learn as `Sarsa` and `QLearning` do
 and pass each update back to the actions taken before it in the episode: see
-[Eligibility traces](eligibility-traces.md). `MonteCarlo` learns from whole episodes instead, once each is
-over: see [Monte Carlo](monte-carlo.md).
+[Eligibility traces](eligibility-traces.md). `DoubleQLearning` learns as `QLearning` does with
+two tables, each learning from the other's value of its own best action: see
+[Double Q-learning](double-q-learning.md). `MonteCarlo` learns from whole episodes instead, once
+each is over: see [Monte Carlo](monte-carlo.md).
 
 `ExpectedSarsa` learns from the reward it got plus the average value of the next state's actions,
 each counted as often as it would be taken there: the best one most of the time, and any of them
@@ -39,9 +41,9 @@ episode to the next. Values start at an initial value, which is 0 unless set.
 
 What they return is the table of values. As a policy, the table takes the action valued most.
 
-`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa`, `DynaQ`, `SarsaLambda` and `QLambda` can
-also learn without an environment, from steps the caller takes one at a time: see [Step-wise learning](step-wise.md). `learn` is
-that, run against an environment.
+`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa`, `DynaQ`, `SarsaLambda`, `QLambda` and
+`DoubleQLearning` can also learn without an environment, from steps the caller takes one at a
+time: see [Step-wise learning](step-wise.md). `learn` is that, run against an environment.
 
 ## Rules
 - Settings are checked when learning starts, not when they are set. The learning rate is above 0

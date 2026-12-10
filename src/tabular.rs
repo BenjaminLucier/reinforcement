@@ -198,6 +198,22 @@ where
     if random.unit() < epsilon {
         return actions[random.below(actions.len())].clone();
     }
+    actions[greedy(table, state, actions, random)].clone()
+}
+
+/// Where in `actions` the one valued most in `state` is, with ties settled at random: a random
+/// number is drawn at each action that ties the highest so far, and none if nothing ties.
+/// `actions` isn't empty.
+pub(crate) fn greedy<S, A>(
+    table: &QTable<S, A>,
+    state: &S,
+    actions: &[A],
+    random: &mut Random,
+) -> usize
+where
+    S: Eq + Hash,
+    A: Eq + Hash,
+{
     let row = table.row(state);
     let (mut best, mut highest, mut tied) = (0, f64::NEG_INFINITY, 0);
     for (index, action) in actions.iter().enumerate() {
@@ -212,7 +228,7 @@ where
             }
         }
     }
-    actions[best].clone()
+    best
 }
 
 /// The actions the environment lists for `state`, where the episode isn't over.

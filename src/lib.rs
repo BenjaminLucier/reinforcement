@@ -21,12 +21,14 @@
 //! ```
 //!
 //! [`Sarsa`], [`QLearning`], [`ExpectedSarsa`], [`NStepSarsa`], [`DynaQ`], [`SarsaLambda`],
-//! [`QLambda`] and [`MonteCarlo`] keep a value for every state and action they meet, in a
-//! [`QTable`], so they are for environments with few enough states to list. [`DynaQ`] also
-//! remembers what each action led to and replays it, which learns in fewer episodes where an
-//! action always leads to the same place. [`SarsaLambda`] and [`QLambda`] keep an eligibility
-//! trace of the actions taken in an episode, so a reward reaches the actions that led to it in
-//! the same episode.
+//! [`QLambda`], [`DoubleQLearning`] and [`MonteCarlo`] keep a value for every state and action
+//! they meet, in a [`QTable`], so they are for environments with few enough states to list.
+//! [`DynaQ`] also remembers what each action led to and replays it, which learns in fewer
+//! episodes where an action always leads to the same place. [`SarsaLambda`] and [`QLambda`]
+//! keep an eligibility trace of the actions taken in an episode, so a reward reaches the actions
+//! that led to it in the same episode. [`DoubleQLearning`] keeps two tables, each learning from
+//! the other's value of its own best action, so that noisy rewards don't make it overvalue an
+//! action.
 //!
 //! When the caller owns the loop, as a game engine or a web service does, all but
 //! `MonteCarlo` can learn a step at a time instead: `agent` on their settings returns an
@@ -47,6 +49,7 @@
 
 mod agent;
 pub mod bandits;
+mod double_q_learning;
 mod dyna_q;
 mod environment;
 pub mod environments;
@@ -73,6 +76,7 @@ mod traces;
 mod value_iteration;
 
 pub use agent::Agent;
+pub use double_q_learning::DoubleQLearning;
 pub use dyna_q::DynaQ;
 pub use environment::{End, Environment, Step};
 pub use error::{ReinforcementError, Result};
