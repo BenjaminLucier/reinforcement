@@ -1,6 +1,6 @@
 ---
-code: [src/n_step_sarsa.rs, src/tabular.rs]
-tests: [tests/n_step_sarsa.rs]
+code: [src/n_step_sarsa.rs, src/agent.rs, src/tabular.rs]
+tests: [tests/n_step_sarsa.rs, tests/n_step_agent.rs]
 ---
 # n-step SARSA
 
@@ -15,6 +15,10 @@ times. Then it drops the oldest and goes on.
 
 When the episode ends, the steps still waiting are learned from, oldest first, with fewer rewards
 than n.
+
+`agent` returns an `Agent` the caller drives a step at a time, with no environment: see
+[Step-wise learning](step-wise.md). `learn` is that agent driven through the environment, so the
+two give the same table for the same settings, seed and steps.
 
 ## Rules
 - The settings, their checks and their defaults are those of `Sarsa`, plus the number of steps:
@@ -35,6 +39,9 @@ than n.
 - Within an episode the values are moved from the first step forward, as each falls out of the
   window.
 - It keeps at most n steps at a time, so memory doesn't grow with the length of an episode.
+- Driven by hand, `step` updates the value of the step n back once there have been n,
+  `terminate` and `truncate` update the steps still waiting as an ending and a cut-off do above,
+  and `into_table` drops them unlearned.
 - The same settings and seed give the same table on every machine, if the environment repeats
   itself too.
 - A state where the episode isn't over and no action is listed is refused, as is a reward that is

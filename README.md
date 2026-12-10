@@ -26,11 +26,11 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`QLearning`**: the same, but it learns the best way, however much it explores.
 - **`ExpectedSarsa`**: learns the safe way as `Sarsa` does, with less noise, by averaging over
   what it could do next.
-- **`Agent`**: `Sarsa`, `QLearning` or `ExpectedSarsa` driven a step at a time, for when the
-  caller owns the loop: a game engine, a simulator or a web service. Told each state and reward,
-  asked for each action, with no environment.
 - **`NStepSarsa`**: learns as `Sarsa` does, from the next few rewards before the value of where
   it got to. A few steps often learn faster than one.
+- **`Agent`**: `Sarsa`, `QLearning`, `ExpectedSarsa` or `NStepSarsa` driven a step at a time,
+  for when the caller owns the loop: a game engine, a simulator or a web service. Told each
+  state and reward, asked for each action, with no environment.
 - **`MonteCarlo`**: learns from whole episodes, moving each value towards the average of what
   followed. It learns nothing until an episode is over, so every episode must end.
 - **`Schedule`**: lets epsilon and the learning rate change while learning, falling evenly or by

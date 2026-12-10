@@ -1,12 +1,12 @@
 ---
-code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/error.rs]
-tests: [tests/step_wise.rs]
+code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/n_step_sarsa.rs, src/error.rs]
+tests: [tests/step_wise.rs, tests/n_step_agent.rs]
 ---
 # Step-wise learning
 
-`Sarsa`, `QLearning` and `ExpectedSarsa` driven one step at a time by their caller, with no
-environment: for a game engine's frame, a simulator that calls out, or a web service where the next
-state comes in a later request.
+`Sarsa`, `QLearning`, `ExpectedSarsa` and `NStepSarsa` driven one step at a time by their
+caller, with no environment: for a game engine's frame, a simulator that calls out, or a web
+service where the next state comes in a later request.
 
 ## How it works
 `agent` on the settings returns an `Agent`. The caller tells it each episode as it happens. `start`
@@ -16,7 +16,10 @@ action. The episode ends with `terminate`, given the last reward, when it reache
 own, or with `truncate`, given the last reward and the state and actions it was cut short in.
 
 The agent learns from each step as `learn` does, and `learn` is this loop run against an
-environment. What it has learned is a `QTable`, read with `table` at any time or taken with
+environment. The one-step learners update the value of an action as soon as they are told what it
+led to. `NStepSarsa`'s agent keeps the steps whose n rewards aren't all known yet: each `step`
+updates the value of the action taken n steps before, once there have been n, and `terminate` or
+`truncate` updates those still waiting, oldest first, as `learn` does at the end of an episode. What it has learned is a `QTable`, read with `table` at any time or taken with
 `into_table`. The table is a policy, so it acts on the best it knows without learning or
 exploring.
 
@@ -40,7 +43,16 @@ exploring.
 - Driven by the loop `learn` runs, an agent gives the table `learn` gives, bit for bit.
 - The same settings, seed and calls give the same actions and table on every machine.
 - States and actions need the same bounds as for `learn`, and no environment.
-- `NStepSarsa` and `MonteCarlo` aren't step-wise yet.
+- `terminate` on n-step SARSA: each step still waiting learns from the rewards after it and
+  nothing more. `truncate`: from the rewards up to the cut plus the value of the action chosen in
+  the state it was cut short in, discounted once for each step from it to the cut, read as it
+  stands at each update.
+- `into_table` drops, with the last action, the steps of n-step SARSA still waiting.
+- The settings of `NStepSarsa`'s agent are checked as `learn` checks them, steps included: 0 is
+  refused as an invalid `steps`, after the other settings.
+- With 1 step, `NStepSarsa`'s agent gives the same actions and table as `Sarsa`'s for the same
+  settings, seed and calls, bit for bit.
+- `MonteCarlo` isn't step-wise yet.
 
 ## Not obvious
 Ending an episode is two methods rather than one taking an `End`, because the two endings need
@@ -58,5 +70,10 @@ which a caller would rarely mean.
 
 The agent keeps the state it is given by `start` and `step` until the next call, so those take it
 by value. `truncate` only reads its state.
+
+n-step SARSA is the same `Agent` type as the others, not one of its own: the calls, their
+arguments, their errors and what a refused call leaves alone are all the same. Only when a value
+is updated differs. With n steps a `step` updates nothing until the n-th step of the episode, and
+`table` meanwhile shows nothing of the steps still waiting.
 
 A bandit is asked and told in the same way, but has no state and no episodes.
