@@ -28,12 +28,16 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
   what it could do next.
 - **`NStepSarsa`**: learns as `Sarsa` does, from the next few rewards before the value of where
   it got to. A few steps often learn faster than one.
+- **`SarsaLambda`** and **`QLambda`**: learn as `Sarsa` and `QLearning` do, and pass each
+  update back to the actions taken before it in the episode, by their eligibility traces. A
+  reward reaches the whole way that led to it in one episode.
 - **`DynaQ`**: learns as `QLearning` does, and also remembers where each action led and
   replays it, so it learns in fewer episodes. For environments where an action always leads to
   the same place.
-- **`Agent`**: `Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa` or `DynaQ` driven a step at
-  a time, for when the caller owns the loop: a game engine, a simulator or a web service. Told each
-  state and reward, asked for each action, with no environment.
+- **`Agent`**: `Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa`, `DynaQ`, `SarsaLambda` or
+  `QLambda` driven a step at a time, for when the caller owns the loop: a game engine, a
+  simulator or a web service. Told each state and reward, asked for each action, with no
+  environment.
 - **`MonteCarlo`**: learns from whole episodes, moving each value towards the average of what
   followed. It learns nothing until an episode is over, so every episode must end.
 - **`Schedule`**: lets epsilon and the learning rate change while learning, falling evenly or by
@@ -132,8 +136,8 @@ fn main() -> reinforcement::Result<()> {
 
 ## Roadmap
 
-- **More tabular methods:** eligibility traces
-- **More environments:** the gridworlds the textbooks use
+- **Saving a learned table**, to load it again later
+- **Double Q-learning**
 
 Deep reinforcement learning is out of scope.
 
