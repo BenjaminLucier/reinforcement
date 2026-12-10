@@ -4,7 +4,8 @@ use crate::{ReinforcementError, Result};
 /// [`with_learning_rate`](crate::Sarsa::with_learning_rate) take one.
 ///
 /// A plain number is a schedule that never changes, so `with_epsilon(0.1)` still reads as it
-/// did. The others count episodes from 0, the first.
+/// did. The others count episodes from 0, the first. As the epsilon of
+/// [`EpsilonGreedy`](crate::bandits::EpsilonGreedy), which has no episodes, they count selects.
 ///
 /// ```
 /// use reinforcement::environments::TicTacToe;

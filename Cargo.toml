@@ -25,6 +25,9 @@ exclude = [
 
 [dependencies]
 thiserror = "2.0.21"
+# The same logarithm and powers on every platform, which std's `ln` and `powf` don't promise. The
+# bandits need them, and the same seed must give the same arms everywhere.
+libm = "0.2.16"
 
 [package.metadata.docs.rs]
 all-features = true
