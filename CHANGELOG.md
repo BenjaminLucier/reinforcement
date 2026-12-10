@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.9](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.8...v0.0.9) - 2026-12-10
+
+### Added
+
+- add the taxi environment ([#17](https://github.com/BenjaminLucier/reinforcement/pull/17))
+
 ## [0.0.8](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.7...v0.0.8) - 2026-12-10
 
 ### Added
