@@ -1,6 +1,6 @@
 ---
-code: [src/environment.rs, src/learn.rs, src/policy.rs, src/q_table.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/random.rs, src/error.rs]
-tests: [tests/sarsa.rs, tests/q_learning.rs, tests/expected_sarsa.rs]
+code: [src/environment.rs, src/learn.rs, src/policy.rs, src/q_table.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/environments/time_limit.rs, src/random.rs, src/error.rs]
+tests: [tests/sarsa.rs, tests/q_learning.rs, tests/expected_sarsa.rs, tests/time_limit.rs]
 ---
 # Learning
 
@@ -8,7 +8,12 @@ An algorithm learns by acting in an environment, and returns a policy that picks
 
 ## How it works
 An environment has a state, lists the actions that can be taken in it, and answers an action with
-a reward, the next state and whether the episode is over. An episode runs from a reset until then.
+a reward, the next state and, if the step ended the episode, how. An episode runs from a reset
+until then.
+
+An episode ends in one of two ways. It is terminated when it reaches an ending of its own, such
+as a game won. It is truncated when it is cut short from outside. `TimeLimit` wraps an
+environment and truncates its episodes after a number of steps.
 
 `Sarsa` keeps a value for every state and action it meets: the reward it expects from taking the
 action there and carrying on. While learning it mostly takes the action it values most, and
@@ -37,7 +42,11 @@ What they return is the table of values. As a policy, the table takes the action
   times their mean plus the rest times the highest.
 - With an epsilon of 0, `ExpectedSarsa` gives the same table as `QLearning`.
 - `Sarsa`, `QLearning` and `ExpectedSarsa` have the same settings, defaults and checks.
-- The last step of an episode is learned from its reward alone.
+- The last step of a terminated episode is learned from its reward alone.
+- The last step of a truncated episode is learned from like any other step: from its reward plus
+  the value of the state it stopped in. No action is taken there.
+- `TimeLimit` truncates on the step that reaches its limit, unless that step terminated the
+  episode. A reset starts its count again. A limit of 0 panics.
 - A state where the episode isn't over and no action is listed is refused.
 - A reward that is NaN or infinite is refused.
 - What was never tried is worth 0.
@@ -46,8 +55,16 @@ What they return is the table of values. As a policy, the table takes the action
 - States and actions must be usable as keys, or learning doesn't compile.
 
 ## Not obvious
-There is no limit on the steps in an episode. Ending an episode is the environment's job, as with
-Gymnasium's time limit, so an environment that never ends one hangs learning.
+There is no limit on the steps in an episode unless the environment has one, so an environment
+that never ends an episode hangs learning. `TimeLimit` is the way to give it one.
+
+Telling the two endings apart matters because a cut-off says nothing about what the state is
+worth. With a reward of 1 a step for ever and a discount of 0.5, a state is worth 2. Cut off after
+five steps, all three methods still learn 2. Were the cut-off taken for an ending they would learn
+5/3.
+
+A time limit only leaves values unchanged if nothing depends on how many steps are left. Where
+something does, the count belongs in the state and running out is a terminated episode.
 
 Values start at 0 and there is no setting for it. Starting higher makes an agent try everything
 once, which is worth adding when an environment needs it.

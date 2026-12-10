@@ -2,7 +2,7 @@ use std::hash::Hash;
 
 use crate::q_table::value_in;
 use crate::random::Random;
-use crate::{Environment, QTable, ReinforcementError, Result};
+use crate::{End, Environment, QTable, ReinforcementError, Result};
 
 /// Which value of the next state a step learns from. It is the whole difference between the
 /// tabular methods here.
@@ -82,7 +82,7 @@ impl Settings {
                 if !step.reward.is_finite() {
                     return Err(ReinforcementError::NonFiniteReward { value: step.reward });
                 }
-                if step.done {
+                if step.end == Some(End::Terminated) {
                     let value = table.value_mut(&state, &action);
                     *value += self.learning_rate * (step.reward - *value);
                     break;
@@ -112,6 +112,11 @@ impl Settings {
                         self.choose(&table, &step.state, &actions, &mut random)
                     }
                 };
+                if step.end.is_some() {
+                    // Cut short: the step has learned from the state it stopped in, as it
+                    // would have had the episode gone on.
+                    break;
+                }
                 state = step.state;
                 action = next;
             }

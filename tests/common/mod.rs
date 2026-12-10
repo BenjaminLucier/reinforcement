@@ -1,6 +1,6 @@
 #![allow(dead_code, reason = "each test binary uses some of these")]
 
-use reinforcement::{Environment, Policy, Step};
+use reinforcement::{End, Environment, Policy, Step};
 
 /// A corridor of squares numbered from 0. The agent starts on square 0, and the exit is the
 /// last square. Every step costs 1.
@@ -47,7 +47,7 @@ impl Environment for Corridor {
         Step {
             state: self.position,
             reward: -1.0,
-            done: self.position == self.length - 1,
+            end: (self.position == self.length - 1).then_some(End::Terminated),
         }
     }
 }
@@ -72,7 +72,29 @@ impl Environment for OneStep {
         Step {
             state: (),
             reward: self.reward,
-            done: true,
+            end: Some(End::Terminated),
+        }
+    }
+}
+
+/// Goes on forever, with one thing to do and a reward of 1 each time.
+pub(crate) struct Endless;
+
+impl Environment for Endless {
+    type State = ();
+    type Action = ();
+
+    fn reset(&mut self) {}
+
+    fn actions(&self, _state: &()) -> Vec<()> {
+        vec![()]
+    }
+
+    fn step(&mut self, _action: &()) -> Step<()> {
+        Step {
+            state: (),
+            reward: 1.0,
+            end: None,
         }
     }
 }

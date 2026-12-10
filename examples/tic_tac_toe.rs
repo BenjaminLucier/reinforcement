@@ -19,7 +19,7 @@ fn main() -> reinforcement::Result<()> {
         };
         let step = game.step(cell);
         println!("X takes cell {cell}:\n{}\n", step.state);
-        if step.done {
+        if step.end.is_some() {
             println!(
                 "{}",
                 match step.reward {

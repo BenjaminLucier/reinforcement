@@ -25,7 +25,7 @@ use crate::{Environment, Result};
 ///     }
 ///
 ///     fn step(&mut self, _action: &bool) -> Step<f64> {
-///         Step { state: 20.0, reward: 0.0, done: true }
+///         Step { state: 20.0, reward: 0.0, end: None }
 ///     }
 /// }
 ///
