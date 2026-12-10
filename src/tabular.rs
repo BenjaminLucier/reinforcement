@@ -17,10 +17,8 @@ pub(crate) enum Target {
     Expected,
 }
 
-/// The settings the tabular methods share, and the loop that learns from them step by step
-/// through an [`Agent`].
-/// `MonteCarlo` and `NStepSarsa` share the settings and the helpers below, but have their own
-/// loops.
+/// The settings the tabular methods share. All but `MonteCarlo` learn through an [`Agent`],
+/// with [`drive`]. `MonteCarlo` shares the settings and the helpers below, but has its own loop.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Settings {
     pub(crate) learning_rate: Schedule,
@@ -76,7 +74,7 @@ impl Settings {
     }
 
     /// Runs the episodes, moving the value of each action taken towards its reward plus the
-    /// `target` value of the state it led to. The loop a caller of [`Agent`] would write.
+    /// `target` value of the state it led to.
     pub(crate) fn learn<E>(
         &self,
         environment: &mut E,
@@ -87,32 +85,7 @@ impl Settings {
         E::State: Clone + Eq + Hash,
         E::Action: Clone + Eq + Hash,
     {
-        let mut agent = Agent::new(self, target)?;
-        for _ in 0..self.episodes {
-            let state = environment.reset();
-            let actions = environment.actions(&state);
-            let mut action = agent.start(state, &actions)?;
-            loop {
-                let step = environment.step(&action);
-                match step.end {
-                    Some(End::Terminated) => {
-                        agent.terminate(step.reward)?;
-                        break;
-                    }
-                    Some(End::Truncated) => {
-                        // Learned from as if the episode went on from the state it stopped in.
-                        let actions = environment.actions(&step.state);
-                        agent.truncate(step.reward, &step.state, &actions)?;
-                        break;
-                    }
-                    None => {
-                        let actions = environment.actions(&step.state);
-                        action = agent.step(step.reward, step.state, &actions)?;
-                    }
-                }
-            }
-        }
-        Ok(agent.into_table())
+        drive(Agent::new(self, target)?, environment, self.episodes)
     }
 
     /// How far to move the value of `action` in `state` this time.
@@ -135,6 +108,45 @@ impl Settings {
             self.learning_rate.at(episode)
         }
     }
+}
+
+/// Runs `episodes` episodes of `environment`, telling `agent` each step: the loop a caller of
+/// [`Agent`] would write. Returns what it learned.
+pub(crate) fn drive<E>(
+    mut agent: Agent<E::State, E::Action>,
+    environment: &mut E,
+    episodes: usize,
+) -> Result<QTable<E::State, E::Action>>
+where
+    E: Environment,
+    E::State: Clone + Eq + Hash,
+    E::Action: Clone + Eq + Hash,
+{
+    for _ in 0..episodes {
+        let state = environment.reset();
+        let actions = environment.actions(&state);
+        let mut action = agent.start(state, &actions)?;
+        loop {
+            let step = environment.step(&action);
+            match step.end {
+                Some(End::Terminated) => {
+                    agent.terminate(step.reward)?;
+                    break;
+                }
+                Some(End::Truncated) => {
+                    // Learned from as if the episode went on from the state it stopped in.
+                    let actions = environment.actions(&step.state);
+                    agent.truncate(step.reward, &step.state, &actions)?;
+                    break;
+                }
+                None => {
+                    let actions = environment.actions(&step.state);
+                    action = agent.step(step.reward, step.state, &actions)?;
+                }
+            }
+        }
+    }
+    Ok(agent.into_table())
 }
 
 /// Moves the value of `action` in `state` towards what was just `seen`, as far as `rate` says.

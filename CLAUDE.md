@@ -23,8 +23,9 @@ Sibling crates with the same shape: `~/Code/predict`, `~/Code/recommend`, `~/Cod
   `Policy`.
 - Planners `Plan` a `Model` and return a `QTable`. Bandits in `bandits` are ask-tell, with no
   environment and no loop of the crate's: `select` an arm, then `update` it with the reward.
-- `Sarsa`, `QLearning` and `ExpectedSarsa` are also step-wise: `agent()` returns an `Agent` the
-  caller drives with `start`, `step`, then `terminate` or `truncate`. `learn` is built on it.
+- `Sarsa`, `QLearning`, `ExpectedSarsa` and `NStepSarsa` are also step-wise: `agent()` returns
+  an `Agent` the caller drives with `start`, `step`, then `terminate` or `truncate`. `learn` is
+  built on it. `MonteCarlo` isn't.
 - The same settings and seed give the same result on every machine.
 - Errors instead of panics or silent NaN, for anything an environment can hand back.
 

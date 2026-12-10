@@ -36,9 +36,9 @@ episode to the next. Values start at an initial value, which is 0 unless set.
 
 What they return is the table of values. As a policy, the table takes the action valued most.
 
-`Sarsa`, `QLearning` and `ExpectedSarsa` can also learn without an environment, from steps the
-caller takes one at a time: see [Step-wise learning](step-wise.md). `learn` is that, run against an
-environment.
+`Sarsa`, `QLearning`, `ExpectedSarsa` and `NStepSarsa` can also learn without an environment,
+from steps the caller takes one at a time: see [Step-wise learning](step-wise.md). `learn` is
+that, run against an environment.
 
 ## Rules
 - Settings are checked when learning starts, not when they are set. The learning rate is above 0

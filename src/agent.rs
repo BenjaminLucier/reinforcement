@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::hash::Hash;
 
 use crate::q_table::value_in;
@@ -5,15 +6,21 @@ use crate::random::Random;
 use crate::tabular::{Settings, Target, choose, expected, update};
 use crate::{QTable, ReinforcementError, Result};
 
-/// A one-step learner driven a step at a time by its caller: [`Sarsa`](crate::Sarsa),
-/// [`QLearning`](crate::QLearning) or [`ExpectedSarsa`](crate::ExpectedSarsa), with no
-/// [`Environment`](crate::Environment) and no loop of its own.
+/// A learner driven a step at a time by its caller: [`Sarsa`](crate::Sarsa),
+/// [`QLearning`](crate::QLearning), [`ExpectedSarsa`](crate::ExpectedSarsa) or
+/// [`NStepSarsa`](crate::NStepSarsa), with no [`Environment`](crate::Environment) and no loop of
+/// its own.
 ///
 /// It is for when something else owns the loop: a game engine's frame, a simulator that calls
 /// out, a web service where the next state comes in a later request. Make one with `agent` on
 /// the settings, then for each episode [`start`](Agent::start) it, [`step`](Agent::step) as
 /// often as the episode goes on, and end it with [`terminate`](Agent::terminate) or
 /// [`truncate`](Agent::truncate). Each call that needs an action returns it.
+///
+/// The one-step learners update the value of each action as soon as they are told what it led
+/// to. [`NStepSarsa`](crate::NStepSarsa) waits for the next n rewards, so a step updates the
+/// value of the action n steps before it, and the end of an episode updates those still
+/// waiting.
 ///
 /// What it has learned is a [`QTable`], read at any time with [`table`](Agent::table). The table
 /// is a [`Policy`](crate::Policy), so it acts on the best it knows without learning or exploring.
@@ -33,7 +40,7 @@ use crate::{QTable, ReinforcementError, Result};
 #[derive(Debug, Clone)]
 pub struct Agent<S, A> {
     settings: Settings,
-    target: Target,
+    rule: Rule,
     table: QTable<S, A>,
     /// How often each action was taken in each state, for a learning rate that goes by it.
     visits: QTable<S, A>,
@@ -44,6 +51,20 @@ pub struct Agent<S, A> {
     epsilon: f64,
     /// The state the last action was taken in, and that action, while an episode is under way.
     last: Option<(S, A)>,
+    /// For n steps, the steps before the last whose values are still to be updated, oldest
+    /// first: the state, the action taken there and the reward it got. Fewer than n of them.
+    /// Always empty for one step.
+    waiting: VecDeque<(S, A, f64)>,
+}
+
+/// How an agent learns from the steps it is told of.
+#[derive(Debug, Clone, Copy)]
+enum Rule {
+    /// From each step's reward and the `Target` value of the state it led to, at once.
+    OneStep(Target),
+    /// n-step SARSA: from the next n rewards and the value of the action taken n steps later,
+    /// once they are known.
+    NStep(usize),
 }
 
 impl<S, A> Agent<S, A>
@@ -51,19 +72,37 @@ where
     S: Clone + Eq + Hash,
     A: Clone + Eq + Hash,
 {
-    /// An agent with checked settings, that has learned nothing yet.
+    /// A one-step agent with checked settings, that has learned nothing yet.
     pub(crate) fn new(settings: &Settings, target: Target) -> Result<Self> {
         settings.check()?;
-        Ok(Self {
+        Ok(Self::with_rule(settings, Rule::OneStep(target)))
+    }
+
+    /// An n-step SARSA agent with checked settings, that has learned nothing yet.
+    pub(crate) fn n_step(settings: &Settings, steps: usize) -> Result<Self> {
+        settings.check()?;
+        if steps == 0 {
+            return Err(ReinforcementError::InvalidParameter {
+                name: "steps",
+                reason: "must be at least 1",
+            });
+        }
+        Ok(Self::with_rule(settings, Rule::NStep(steps)))
+    }
+
+    /// An agent that has learned nothing yet, from settings already checked.
+    fn with_rule(settings: &Settings, rule: Rule) -> Self {
+        Self {
             settings: settings.clone(),
-            target,
+            rule,
             table: QTable::new(settings.initial_value),
             visits: QTable::new(0.0),
             random: Random::new(settings.seed),
             episodes: 0,
             epsilon: 0.0,
             last: None,
-        })
+            waiting: VecDeque::new(),
+        }
     }
 
     /// Starts an episode in `state`, where `actions` can be taken, and returns the action to
@@ -98,7 +137,8 @@ where
     }
 
     /// Learns from what the last action led to, `reward` and `state`, where the episode goes
-    /// on and `actions` can be taken, and returns the action to take there.
+    /// on and `actions` can be taken, and returns the action to take there. With n steps, the
+    /// value updated is that of the action taken n steps back, once there have been n.
     ///
     /// ```
     /// use reinforcement::Sarsa;
@@ -122,7 +162,8 @@ where
     }
 
     /// Ends the episode on an ending of its own, a game won say: learns from the last action's
-    /// `reward` alone, since nothing follows.
+    /// `reward` alone, since nothing follows. With n steps, each step still waiting learns,
+    /// oldest first, from the rewards after it and nothing more.
     ///
     /// ```
     /// use reinforcement::ExpectedSarsa;
@@ -144,17 +185,28 @@ where
         let Some((from, action)) = self.last.take() else {
             return Err(ReinforcementError::NoEpisode);
         };
-        let rate = self
-            .settings
-            .rate(&mut self.visits, &from, &action, self.episodes);
-        update(&mut self.table, &from, &action, rate, reward);
+        if let Rule::NStep(_) = self.rule {
+            // Nothing follows: each step still waiting learns from the rewards left after it.
+            self.waiting.push_back((from, action, reward));
+            while !self.waiting.is_empty() {
+                let seen = discounted(&self.waiting, self.settings.discount, None);
+                self.update_oldest(seen);
+            }
+        } else {
+            let rate = self
+                .settings
+                .rate(&mut self.visits, &from, &action, self.episodes);
+            update(&mut self.table, &from, &action, rate, reward);
+        }
         self.episodes += 1;
         Ok(())
     }
 
     /// Ends the episode by cutting it short in `state`, where it could have gone on and
     /// `actions` could have been taken: learns from the last action's `reward` plus the value of
-    /// `state`, as [`step`](Agent::step) would. No action is returned, and none is taken.
+    /// `state`, as [`step`](Agent::step) would. No action is returned, and none is taken. With
+    /// n steps, each step still waiting learns, oldest first, from the rewards up to the cut
+    /// plus the discounted value of the action chosen in `state`.
     ///
     /// ```
     /// use reinforcement::QLearning;
@@ -174,7 +226,14 @@ where
     pub fn truncate(&mut self, reward: f64, state: &S, actions: &[A]) -> Result<()> {
         // The next action is chosen and dropped, so that the random numbers stay those of
         // `learn`, which chooses it before it sees the episode is over.
-        self.advance(reward, state, actions)?;
+        let next = self.advance(reward, state, actions)?;
+        // n steps: the episode could have gone on, so each step still waiting learns from the
+        // rewards up to the cut and the value of that action, as it stands at its update.
+        while !self.waiting.is_empty() {
+            let ahead = self.table.value(state, &next);
+            let seen = discounted(&self.waiting, self.settings.discount, Some(ahead));
+            self.update_oldest(seen);
+        }
         self.episodes += 1;
         Ok(())
     }
@@ -194,7 +253,8 @@ where
     }
 
     /// Finishes, and returns what has been learned. An episode under way is dropped, and its
-    /// last action is not learned from.
+    /// last action is not learned from, nor, for n-step SARSA, the steps still waiting for
+    /// their n rewards.
     ///
     /// ```
     /// use reinforcement::Sarsa;
@@ -263,10 +323,16 @@ where
         let Some((from, action)) = self.last.take() else {
             return Err(ReinforcementError::NoEpisode);
         };
+        let target = match self.rule {
+            Rule::OneStep(target) => target,
+            Rule::NStep(steps) => {
+                return Ok(self.advance_n_step(from, action, reward, state, actions, steps));
+            }
+        };
         let rate = self
             .settings
             .rate(&mut self.visits, &from, &action, self.episodes);
-        let ahead = match self.target {
+        let ahead = match target {
             // SARSA learns from the action it goes on to take, so it has to choose first.
             Target::Taken => None,
             Target::Best => Some(highest(&self.table, state, actions)),
@@ -292,6 +358,54 @@ where
         };
         Ok(next)
     }
+
+    /// `advance` for n-step SARSA, once the call is known to be valid: adds the last step to
+    /// those waiting, chooses the next action, and if n steps are waiting moves the value of the
+    /// oldest towards their rewards plus the value of that action.
+    fn advance_n_step(
+        &mut self,
+        from: S,
+        action: A,
+        reward: f64,
+        state: &S,
+        actions: &[A],
+        steps: usize,
+    ) -> A {
+        self.waiting.push_back((from, action, reward));
+        // Chosen before any update, as SARSA does, so that 1 step is SARSA bit for bit.
+        let next = choose(&self.table, state, actions, self.epsilon, &mut self.random);
+        if self.waiting.len() == steps {
+            let ahead = self.table.value(state, &next);
+            let seen = discounted(&self.waiting, self.settings.discount, Some(ahead));
+            self.update_oldest(seen);
+        }
+        next
+    }
+
+    /// Takes the oldest waiting step and moves its value towards what was `seen`.
+    fn update_oldest(&mut self, seen: f64) {
+        if let Some((state, action, _)) = self.waiting.pop_front() {
+            let rate = self
+                .settings
+                .rate(&mut self.visits, &state, &action, self.episodes);
+            update(&mut self.table, &state, &action, rate, seen);
+        }
+    }
+}
+
+/// The rewards of the `waiting` steps, each discounted once more than the one before, plus the
+/// value `ahead` discounted once more again, if there is one. Worked back from the last reward,
+/// so that with one step it is the reward plus the discount times `ahead`, as SARSA has it.
+/// `waiting` isn't empty.
+fn discounted<S, A>(waiting: &VecDeque<(S, A, f64)>, discount: f64, ahead: Option<f64>) -> f64 {
+    let mut total = ahead;
+    for (_, _, reward) in waiting.iter().rev() {
+        total = Some(match total {
+            Some(after) => reward + discount * after,
+            None => *reward,
+        });
+    }
+    total.unwrap_or(0.0)
 }
 
 /// The value of the best of `actions` in `state`: what Q-learning learns from.

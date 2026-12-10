@@ -24,9 +24,9 @@
 //! for every state and action they meet, in a [`QTable`], so they are for environments with few
 //! enough states to list.
 //!
-//! When the caller owns the loop, as a game engine or a web service does, the first three can
-//! learn a step at a time instead: `agent` on their settings returns an [`Agent`], told each
-//! state and reward as it comes and asked for each action.
+//! When the caller owns the loop, as a game engine or a web service does, all but
+//! `MonteCarlo` can learn a step at a time instead: `agent` on their settings returns an
+//! [`Agent`], told each state and reward as it comes and asked for each action.
 //!
 //! [`evaluate`] measures how well a policy does. A
 //! [`Recorder`](environments::Recorder) records the episodes played through an environment, so

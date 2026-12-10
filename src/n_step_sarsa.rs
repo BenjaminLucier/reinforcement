@@ -1,9 +1,7 @@
-use std::collections::VecDeque;
 use std::hash::Hash;
 
-use crate::random::Random;
-use crate::tabular::{Settings, actions_in, choose, update};
-use crate::{End, Environment, Learn, QTable, ReinforcementError, Result, Schedule};
+use crate::tabular::{Settings, drive};
+use crate::{Agent, Environment, Learn, QTable, Result, Schedule};
 
 /// n-step SARSA: learns as [`Sarsa`](crate::Sarsa) does, but from the next n rewards before the
 /// value of where it got to.
@@ -15,7 +13,8 @@ use crate::{End, Environment, Learn, QTable, ReinforcementError, Result, Schedul
 /// episodes cost no more memory than short ones.
 ///
 /// It keeps a table of every state it meets, so it is for environments with few enough states
-/// to list.
+/// to list. [`agent`](NStepSarsa::agent) gives it to a caller who owns the loop, a step at a
+/// time.
 ///
 /// ```
 /// use reinforcement::environments::{CliffWalking, TimeLimit};
@@ -161,7 +160,8 @@ impl NStepSarsa {
         self
     }
 
-    /// How many episodes to learn from: at least 1.
+    /// How many episodes to learn from: at least 1. An [`Agent`] learns from as many as it is
+    /// given, and only checks this.
     ///
     /// ```
     /// use reinforcement::environments::RandomWalk;
@@ -198,6 +198,45 @@ impl NStepSarsa {
         self.settings.seed = seed;
         self
     }
+
+    /// An [`Agent`] that learns as n-step SARSA does, from steps the caller takes one at a
+    /// time: for when the caller owns the loop and there is no [`Environment`] to hand over.
+    ///
+    /// The value of a step is moved once n more rewards are known, so each
+    /// [`step`](Agent::step) updates the value of the step n before it. Ending the episode with
+    /// [`terminate`](Agent::terminate) or [`truncate`](Agent::truncate) learns from the steps
+    /// still waiting, oldest first.
+    ///
+    /// ```
+    /// use reinforcement::NStepSarsa;
+    ///
+    /// // Two steps, a discount of a half and a learning rate of 1, along a chain of three
+    /// // states that pays 1, 2 and then 4 to finish.
+    /// let n_step = NStepSarsa::new().with_steps(2).with_discount(0.5).with_learning_rate(1.0);
+    /// let mut agent = n_step.agent()?;
+    /// agent.start("a", &["on"])?;
+    /// agent.step(1.0, "b", &["on"])?;
+    /// // Two rewards are known only after the second step: "a" learns 1 + 2 / 2 + 0 / 4.
+    /// agent.step(2.0, "c", &["on"])?;
+    /// assert_eq!(agent.table().value(&"a", &"on"), 2.0);
+    /// assert_eq!(agent.table().value(&"b", &"on"), 0.0);
+    /// // The end: "b" learns 2 + 4 / 2, and "c" 4 alone.
+    /// agent.terminate(4.0)?;
+    /// assert_eq!(agent.table().value(&"b", &"on"), 4.0);
+    /// assert_eq!(agent.table().value(&"c", &"on"), 4.0);
+    /// # Ok::<(), reinforcement::ReinforcementError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// `InvalidParameter` for a bad setting, as [`learn`](Learn::learn) gives.
+    pub fn agent<S, A>(&self) -> Result<Agent<S, A>>
+    where
+        S: Clone + Eq + Hash,
+        A: Clone + Eq + Hash,
+    {
+        Agent::n_step(&self.settings, self.steps)
+    }
 }
 
 impl Default for NStepSarsa {
@@ -215,119 +254,6 @@ where
     type Learned = QTable<E::State, E::Action>;
 
     fn learn(&self, environment: &mut E) -> Result<Self::Learned> {
-        let settings = &self.settings;
-        settings.check()?;
-        if self.steps == 0 {
-            return Err(ReinforcementError::InvalidParameter {
-                name: "steps",
-                reason: "must be at least 1",
-            });
-        }
-        let mut table = QTable::new(settings.initial_value);
-        // How often each action was updated in each state, for a learning rate by visits.
-        let mut visits = QTable::new(0.0);
-        let mut random = Random::new(settings.seed);
-        // The steps whose values are still to be updated, oldest first: the state, the action
-        // taken there and the reward it got. Never more than `steps` of them.
-        let mut waiting: VecDeque<(E::State, E::Action, f64)> = VecDeque::new();
-
-        for episode in 0..settings.episodes {
-            let epsilon = settings.epsilon.at(episode);
-            waiting.clear();
-            let mut state = environment.reset();
-            let actions = actions_in(environment, &state)?;
-            let mut action = choose(&table, &state, &actions, epsilon, &mut random);
-            loop {
-                let step = environment.step(&action);
-                if !step.reward.is_finite() {
-                    return Err(ReinforcementError::NonFiniteReward { value: step.reward });
-                }
-                waiting.push_back((state, action, step.reward));
-                if step.end == Some(End::Terminated) {
-                    // Nothing follows: each step still waiting learns from the rewards left.
-                    while !waiting.is_empty() {
-                        let seen = discounted(&waiting, settings.discount, None);
-                        oldest(
-                            &mut waiting,
-                            &mut table,
-                            &mut visits,
-                            settings,
-                            episode,
-                            seen,
-                        );
-                    }
-                    break;
-                }
-                // Chosen before any update, as `Sarsa` does, so that 1 step gives its table.
-                let actions = actions_in(environment, &step.state)?;
-                let next = choose(&table, &step.state, &actions, epsilon, &mut random);
-                if waiting.len() == self.steps {
-                    let ahead = table.value(&step.state, &next);
-                    let seen = discounted(&waiting, settings.discount, Some(ahead));
-                    oldest(
-                        &mut waiting,
-                        &mut table,
-                        &mut visits,
-                        settings,
-                        episode,
-                        seen,
-                    );
-                }
-                if step.end.is_some() {
-                    // Cut short: the episode could have gone on, so each step still waiting
-                    // learns from the rewards up to the cut and the value of the action chosen
-                    // where it stopped, as it stands at that update.
-                    while !waiting.is_empty() {
-                        let ahead = table.value(&step.state, &next);
-                        let seen = discounted(&waiting, settings.discount, Some(ahead));
-                        oldest(
-                            &mut waiting,
-                            &mut table,
-                            &mut visits,
-                            settings,
-                            episode,
-                            seen,
-                        );
-                    }
-                    break;
-                }
-                state = step.state;
-                action = next;
-            }
-        }
-        Ok(table)
-    }
-}
-
-/// The rewards of the `waiting` steps, each discounted once more than the one before, plus the
-/// value `ahead` discounted once more again, if there is one. Worked back from the last reward,
-/// so that with one step it is the reward plus the discount times `ahead`, as `Sarsa` has it.
-/// `waiting` isn't empty.
-fn discounted<S, A>(waiting: &VecDeque<(S, A, f64)>, discount: f64, ahead: Option<f64>) -> f64 {
-    let mut total = ahead;
-    for (_, _, reward) in waiting.iter().rev() {
-        total = Some(match total {
-            Some(after) => reward + discount * after,
-            None => *reward,
-        });
-    }
-    total.unwrap_or(0.0)
-}
-
-/// Takes the oldest waiting step and moves its value towards what was `seen`.
-fn oldest<S, A>(
-    waiting: &mut VecDeque<(S, A, f64)>,
-    table: &mut QTable<S, A>,
-    visits: &mut QTable<S, A>,
-    settings: &Settings,
-    episode: usize,
-    seen: f64,
-) where
-    S: Clone + Eq + Hash,
-    A: Clone + Eq + Hash,
-{
-    if let Some((state, action, _)) = waiting.pop_front() {
-        let rate = settings.rate(visits, &state, &action, episode);
-        update(table, &state, &action, rate, seen);
+        drive(self.agent()?, environment, self.settings.episodes)
     }
 }
