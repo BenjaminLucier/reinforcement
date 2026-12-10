@@ -11,6 +11,8 @@ Reinforcement learning for Rust.
 - [Dyna-Q](dyna-q.md): Q-learning plus steps remembered and replayed, a model learned by acting
 - [Eligibility traces](eligibility-traces.md): SARSA(λ) and Q(λ), each update shared with the
   actions taken before it
+- [Double Q-learning](double-q-learning.md): two tables, each learning from the other's value of
+  its own best, against the overvaluing of noisy rewards
 - [Monte Carlo](monte-carlo.md): learning from whole episodes, once each is over
 - [Planning](planning.md): working out the best way to act from known rules
 - [Evaluating](evaluating.md): how well a policy does

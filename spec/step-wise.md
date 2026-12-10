@@ -1,12 +1,13 @@
 ---
-code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/n_step_sarsa.rs, src/dyna_q.rs, src/sarsa_lambda.rs, src/q_lambda.rs, src/traces.rs, src/error.rs]
-tests: [tests/step_wise.rs, tests/n_step_agent.rs, tests/dyna_q.rs, tests/eligibility_traces.rs]
+code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/n_step_sarsa.rs, src/dyna_q.rs, src/sarsa_lambda.rs, src/q_lambda.rs, src/traces.rs, src/double_q_learning.rs, src/error.rs]
+tests: [tests/step_wise.rs, tests/n_step_agent.rs, tests/dyna_q.rs, tests/eligibility_traces.rs, tests/double_q_learning.rs]
 ---
 # Step-wise learning
 
-`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa`, `DynaQ`, `SarsaLambda` and `QLambda` driven
-one step at a time by their caller, with no environment: for a game engine's frame, a simulator that calls out, or a web
-service where the next state comes in a later request.
+`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa`, `DynaQ`, `SarsaLambda`, `QLambda` and
+`DoubleQLearning` driven one step at a time by their caller, with no environment: for a game
+engine's frame, a simulator that calls out, or a web service where the next state comes in a later
+request.
 
 ## How it works
 `agent` on the settings returns an `Agent`. The caller tells it each episode as it happens. `start`
@@ -23,10 +24,11 @@ updates the value of the action taken n steps before, once there have been n, an
 `DynaQ`'s agent updates as Q-learning does, remembers the step, and makes its planning updates
 before it returns, the end of an episode included: see [Dyna-Q](dyna-q.md). The agents of
 `SarsaLambda` and `QLambda` update, at each call that learns, every action traced in the episode,
-and drop the traces when it ends: see [Eligibility traces](eligibility-traces.md). What it has
-learned
-is a `QTable`, read with `table` at any time or taken with `into_table`. The table is a policy, so
-it acts on the best it knows without learning or exploring.
+and drop the traces when it ends: see [Eligibility traces](eligibility-traces.md).
+`DoubleQLearning`'s agent tosses a coin at each call that learns and updates one of its two
+tables: see [Double Q-learning](double-q-learning.md). What it has learned is a `QTable`, read
+with `table` at any time or taken with `into_table`. The table is a policy, so it acts on the best
+it knows without learning or exploring.
 
 ## Rules
 - Settings are checked by `agent`, with the same errors as `learn`. The number of episodes is
@@ -63,6 +65,8 @@ it acts on the best it knows without learning or exploring.
   as those of `Sarsa` and `QLearning`, with either kind of trace.
 - `terminate` and `truncate` drop the traces of `SarsaLambda` and `QLambda` after their update,
   and so does `into_table`. Lambda is checked by `agent` after the other settings.
+- `DoubleQLearning`'s agent shows, with `table` and `into_table`, the mean of its two tables. A
+  refused call tosses no coin.
 - `MonteCarlo` isn't step-wise yet.
 
 ## Not obvious
