@@ -26,7 +26,7 @@ impl Random {
     }
 
     /// A whole number below `n`, each about as likely as the others. `n` is above 0 and far
-    /// below 2^32: it counts actions.
+    /// below 2^32: it counts actions, or the steps Dyna-Q remembers.
     pub(crate) fn below(&mut self, n: usize) -> usize {
         let scaled = (u64::from(self.bits()) * n as u64) >> 32;
         usize::try_from(scaled).unwrap_or(0)

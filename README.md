@@ -28,8 +28,11 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
   what it could do next.
 - **`NStepSarsa`**: learns as `Sarsa` does, from the next few rewards before the value of where
   it got to. A few steps often learn faster than one.
-- **`Agent`**: `Sarsa`, `QLearning`, `ExpectedSarsa` or `NStepSarsa` driven a step at a time,
-  for when the caller owns the loop: a game engine, a simulator or a web service. Told each
+- **`DynaQ`**: learns as `QLearning` does, and also remembers where each action led and
+  replays it, so it learns in fewer episodes. For environments where an action always leads to
+  the same place.
+- **`Agent`**: `Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa` or `DynaQ` driven a step at
+  a time, for when the caller owns the loop: a game engine, a simulator or a web service. Told each
   state and reward, asked for each action, with no environment.
 - **`MonteCarlo`**: learns from whole episodes, moving each value towards the average of what
   followed. It learns nothing until an episode is over, so every episode must end.
@@ -40,7 +43,8 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`Model`**, an environment whose rules can be read: where each action can lead, how likely
   that is and what it is worth.
 - **`ValueIteration`** and **`PolicyIteration`**: work out the best way to act from a model,
-  without acting. They return a `QTable` too.
+  without acting. They return a `QTable` too. `DynaQ` plans as well, but from what it has seen,
+  with no model given.
 - **`evaluate`**: how well a policy does over a number of episodes: the mean return with its
   standard error, the spread and range of the returns, and how long the episodes are.
 - **Bandits**, in `reinforcement::bandits`: which of a few arms to pull, learned one pull at a

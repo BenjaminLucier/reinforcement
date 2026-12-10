@@ -1,11 +1,11 @@
 ---
-code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/n_step_sarsa.rs, src/error.rs]
-tests: [tests/step_wise.rs, tests/n_step_agent.rs]
+code: [src/agent.rs, src/tabular.rs, src/sarsa.rs, src/q_learning.rs, src/expected_sarsa.rs, src/n_step_sarsa.rs, src/dyna_q.rs, src/error.rs]
+tests: [tests/step_wise.rs, tests/n_step_agent.rs, tests/dyna_q.rs]
 ---
 # Step-wise learning
 
-`Sarsa`, `QLearning`, `ExpectedSarsa` and `NStepSarsa` driven one step at a time by their
-caller, with no environment: for a game engine's frame, a simulator that calls out, or a web
+`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa` and `DynaQ` driven one step at a time by
+their caller, with no environment: for a game engine's frame, a simulator that calls out, or a web
 service where the next state comes in a later request.
 
 ## How it works
@@ -19,9 +19,11 @@ The agent learns from each step as `learn` does, and `learn` is this loop run ag
 environment. The one-step learners update the value of an action as soon as they are told what it
 led to. `NStepSarsa`'s agent keeps the steps whose n rewards aren't all known yet: each `step`
 updates the value of the action taken n steps before, once there have been n, and `terminate` or
-`truncate` updates those still waiting, oldest first, as `learn` does at the end of an episode. What it has learned is a `QTable`, read with `table` at any time or taken with
-`into_table`. The table is a policy, so it acts on the best it knows without learning or
-exploring.
+`truncate` updates those still waiting, oldest first, as `learn` does at the end of an episode.
+`DynaQ`'s agent updates as Q-learning does, remembers the step, and makes its planning updates
+before it returns, the end of an episode included: see [Dyna-Q](dyna-q.md). What it has learned
+is a `QTable`, read with `table` at any time or taken with `into_table`. The table is a policy, so
+it acts on the best it knows without learning or exploring.
 
 ## Rules
 - Settings are checked by `agent`, with the same errors as `learn`. The number of episodes is
@@ -52,6 +54,8 @@ exploring.
   refused as an invalid `steps`, after the other settings.
 - With 1 step, `NStepSarsa`'s agent gives the same actions and table as `Sarsa`'s for the same
   settings, seed and calls, bit for bit.
+- With 0 planning steps, `DynaQ`'s agent gives the same actions and table as `QLearning`'s.
+- `into_table` drops what `DynaQ`'s agent remembers, along with the last action.
 - `MonteCarlo` isn't step-wise yet.
 
 ## Not obvious

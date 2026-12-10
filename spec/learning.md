@@ -23,6 +23,7 @@ it got plus the value of what it will do next.
 `QLearning` works the same way, except for what it learns from: the reward it got plus the value
 of the best action in the next state, whichever action it goes on to take.
 
+`DynaQ` learns as `QLearning` does and replays steps it remembers: see [Dyna-Q](dyna-q.md).
 `NStepSarsa` learns from the next n rewards before the value it reaches: see
 [n-step SARSA](n-step-sarsa.md). `MonteCarlo` learns from whole episodes instead, once each is
 over: see [Monte Carlo](monte-carlo.md).
@@ -36,8 +37,8 @@ episode to the next. Values start at an initial value, which is 0 unless set.
 
 What they return is the table of values. As a policy, the table takes the action valued most.
 
-`Sarsa`, `QLearning`, `ExpectedSarsa` and `NStepSarsa` can also learn without an environment,
-from steps the caller takes one at a time: see [Step-wise learning](step-wise.md). `learn` is
+`Sarsa`, `QLearning`, `ExpectedSarsa`, `NStepSarsa` and `DynaQ` can also learn without an
+environment, from steps the caller takes one at a time: see [Step-wise learning](step-wise.md). `learn` is
 that, run against an environment.
 
 ## Rules

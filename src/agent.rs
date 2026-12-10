@@ -1,15 +1,16 @@
 use std::collections::VecDeque;
 use std::hash::Hash;
 
+use crate::dyna_q::Memory;
 use crate::q_table::value_in;
 use crate::random::Random;
 use crate::tabular::{Settings, Target, choose, expected, update};
 use crate::{QTable, ReinforcementError, Result};
 
 /// A learner driven a step at a time by its caller: [`Sarsa`](crate::Sarsa),
-/// [`QLearning`](crate::QLearning), [`ExpectedSarsa`](crate::ExpectedSarsa) or
-/// [`NStepSarsa`](crate::NStepSarsa), with no [`Environment`](crate::Environment) and no loop of
-/// its own.
+/// [`QLearning`](crate::QLearning), [`ExpectedSarsa`](crate::ExpectedSarsa),
+/// [`NStepSarsa`](crate::NStepSarsa) or [`DynaQ`](crate::DynaQ), with no
+/// [`Environment`](crate::Environment) and no loop of its own.
 ///
 /// It is for when something else owns the loop: a game engine's frame, a simulator that calls
 /// out, a web service where the next state comes in a later request. Make one with `agent` on
@@ -20,7 +21,8 @@ use crate::{QTable, ReinforcementError, Result};
 /// The one-step learners update the value of each action as soon as they are told what it led
 /// to. [`NStepSarsa`](crate::NStepSarsa) waits for the next n rewards, so a step updates the
 /// value of the action n steps before it, and the end of an episode updates those still
-/// waiting.
+/// waiting. [`DynaQ`](crate::DynaQ) learns as Q-learning does from each step, remembers what
+/// the step led to, and then replays steps it remembers.
 ///
 /// What it has learned is a [`QTable`], read at any time with [`table`](Agent::table). The table
 /// is a [`Policy`](crate::Policy), so it acts on the best it knows without learning or exploring.
@@ -55,6 +57,8 @@ pub struct Agent<S, A> {
     /// first: the state, the action taken there and the reward it got. Fewer than n of them.
     /// Always empty for one step.
     waiting: VecDeque<(S, A, f64)>,
+    /// For Dyna-Q, what each action taken has led to, last time. Always empty otherwise.
+    memory: Memory<S, A>,
 }
 
 /// How an agent learns from the steps it is told of.
@@ -65,6 +69,8 @@ enum Rule {
     /// n-step SARSA: from the next n rewards and the value of the action taken n steps later,
     /// once they are known.
     NStep(usize),
+    /// Dyna-Q: as Q-learning from each step, then this many updates replayed from memory.
+    Dyna(usize),
 }
 
 impl<S, A> Agent<S, A>
@@ -90,6 +96,12 @@ where
         Ok(Self::with_rule(settings, Rule::NStep(steps)))
     }
 
+    /// A Dyna-Q agent with checked settings, that has learned nothing yet.
+    pub(crate) fn dyna(settings: &Settings, planning_steps: usize) -> Result<Self> {
+        settings.check()?;
+        Ok(Self::with_rule(settings, Rule::Dyna(planning_steps)))
+    }
+
     /// An agent that has learned nothing yet, from settings already checked.
     fn with_rule(settings: &Settings, rule: Rule) -> Self {
         Self {
@@ -102,6 +114,7 @@ where
             epsilon: 0.0,
             last: None,
             waiting: VecDeque::new(),
+            memory: Memory::new(),
         }
     }
 
@@ -163,7 +176,8 @@ where
 
     /// Ends the episode on an ending of its own, a game won say: learns from the last action's
     /// `reward` alone, since nothing follows. With n steps, each step still waiting learns,
-    /// oldest first, from the rewards after it and nothing more.
+    /// oldest first, from the rewards after it and nothing more. Dyna-Q remembers that the
+    /// action ended the episode, and then replays steps it remembers.
     ///
     /// ```
     /// use reinforcement::ExpectedSarsa;
@@ -197,6 +211,10 @@ where
                 .settings
                 .rate(&mut self.visits, &from, &action, self.episodes);
             update(&mut self.table, &from, &action, rate, reward);
+            if let Rule::Dyna(planning_steps) = self.rule {
+                self.memory.remember(from, action, reward, None);
+                self.plan(planning_steps);
+            }
         }
         self.episodes += 1;
         Ok(())
@@ -206,7 +224,8 @@ where
     /// `actions` could have been taken: learns from the last action's `reward` plus the value of
     /// `state`, as [`step`](Agent::step) would. No action is returned, and none is taken. With
     /// n steps, each step still waiting learns, oldest first, from the rewards up to the cut
-    /// plus the discounted value of the action chosen in `state`.
+    /// plus the discounted value of the action chosen in `state`. Dyna-Q remembers the step as
+    /// leading to `state`, where the episode could have gone on, as a step would be.
     ///
     /// ```
     /// use reinforcement::QLearning;
@@ -323,8 +342,9 @@ where
         let Some((from, action)) = self.last.take() else {
             return Err(ReinforcementError::NoEpisode);
         };
-        let target = match self.rule {
-            Rule::OneStep(target) => target,
+        let (target, planning_steps) = match self.rule {
+            Rule::OneStep(target) => (target, None),
+            Rule::Dyna(planning_steps) => (Target::Best, Some(planning_steps)),
             Rule::NStep(steps) => {
                 return Ok(self.advance_n_step(from, action, reward, state, actions, steps));
             }
@@ -338,19 +358,25 @@ where
             Target::Best => Some(highest(&self.table, state, actions)),
             Target::Expected => Some(expected(&self.table, state, actions, self.epsilon)),
         };
-        let (table, random) = (&mut self.table, &mut self.random);
         let next = if let Some(ahead) = ahead {
             update(
-                table,
+                &mut self.table,
                 &from,
                 &action,
                 rate,
                 reward + self.settings.discount * ahead,
             );
+            if let Some(planning_steps) = planning_steps {
+                // As a truncated step is learned from: it leads to `state`, which could go on.
+                let next = Some((state.clone(), actions.to_vec()));
+                self.memory.remember(from, action, reward, next);
+                self.plan(planning_steps);
+            }
             // Chosen after the update, which matters when a step leads back to the state it
-            // left.
-            choose(table, state, actions, self.epsilon, random)
+            // left. Dyna-Q's replayed updates count as part of it.
+            choose(&self.table, state, actions, self.epsilon, &mut self.random)
         } else {
+            let (table, random) = (&mut self.table, &mut self.random);
             let next = choose(table, state, actions, self.epsilon, random);
             let seen = reward + self.settings.discount * table.value(state, &next);
             update(table, &from, &action, rate, seen);
@@ -380,6 +406,27 @@ where
             self.update_oldest(seen);
         }
         next
+    }
+
+    /// Dyna-Q's planning: `planning_steps` Q-learning updates, each of a remembered step drawn
+    /// at random, every one as likely as the others, learned from as if it had just happened
+    /// again as it did last time.
+    fn plan(&mut self, planning_steps: usize) {
+        for _ in 0..planning_steps {
+            let Some(step) = self.memory.draw(&mut self.random) else {
+                return;
+            };
+            let seen = match &step.next {
+                Some((next, actions)) => {
+                    step.reward + self.settings.discount * highest(&self.table, next, actions)
+                }
+                None => step.reward,
+            };
+            let rate =
+                self.settings
+                    .rate(&mut self.visits, &step.state, &step.action, self.episodes);
+            update(&mut self.table, &step.state, &step.action, rate, seen);
+        }
     }
 
     /// Takes the oldest waiting step and moves its value towards what was `seen`.
