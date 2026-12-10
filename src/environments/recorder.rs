@@ -57,6 +57,7 @@ pub struct Recorder<E> {
 /// assert_eq!(episode.end, Some(End::Truncated));
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
 pub struct Episode {
     /// The episode's return: its rewards added up, with no discount.

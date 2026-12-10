@@ -4,6 +4,7 @@ use crate::{End, Environment, Model, Step, Transition};
 
 /// One of the four places in a [`Taxi`] grid where a passenger waits or wants to go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Landmark {
     /// The top left corner.
     Red,
@@ -32,6 +33,7 @@ impl Landmark {
 
 /// Where a [`Taxi`]'s passenger is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Passenger {
     /// Waiting at a landmark, or set down there.
     At(Landmark),
@@ -41,6 +43,7 @@ pub enum Passenger {
 
 /// Everything about a [`Taxi`] episode at one moment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TaxiState {
     /// The cell the taxi is in.
     pub taxi: Cell,
@@ -59,6 +62,7 @@ impl TaxiState {
 
 /// What a [`Taxi`] can do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TaxiAction {
     /// Drive one cell.
     Move(Direction),

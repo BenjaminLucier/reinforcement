@@ -4,6 +4,7 @@ use crate::{End, Environment, Model, ReinforcementError, Result, Step, Transitio
 
 /// What a cell of a [`FrozenLake`] is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Tile {
     /// Ice that holds. The start is one of these.
     Frozen,

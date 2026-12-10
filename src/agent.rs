@@ -632,6 +632,6 @@ where
     let row = table.row(state);
     actions
         .iter()
-        .map(|action| value_in(row, action, table.initial()))
+        .map(|action| value_in(row, action, table.initial_value()))
         .fold(f64::NEG_INFINITY, f64::max)
 }

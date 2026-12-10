@@ -21,6 +21,7 @@ use crate::{ReinforcementError, Result};
 /// # Ok::<(), reinforcement::ReinforcementError>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
 pub enum Schedule {
     /// The same value throughout.

@@ -29,6 +29,21 @@ thiserror = "2.0.21"
 # bandits need them, and the same seed must give the same arms everywhere.
 libm = "0.2.16"
 
+# Saving a learned table and loading it again, behind the `serde` feature. Default features are
+# off and what is used is listed: `std`, and `derive` for the environments' states and actions.
+[dependencies.serde]
+version = "1.0.230"
+default-features = false
+features = ["std", "derive"]
+optional = true
+
+[features]
+serde = ["dep:serde"]
+
+[dev-dependencies]
+# float_roundtrip: a table loaded from JSON has the very values it was saved with.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+
 [package.metadata.docs.rs]
 all-features = true
 

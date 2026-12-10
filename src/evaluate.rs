@@ -22,6 +22,7 @@ use crate::{End, Environment, Policy, ReinforcementError, Result};
 /// # Ok::<(), reinforcement::ReinforcementError>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
 pub struct Evaluation {
     /// How many episodes were played.

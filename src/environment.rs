@@ -89,6 +89,7 @@ pub struct Step<S> {
 /// nothing more to come, so the step is worth its reward alone. After a cut-off there would
 /// have been, so the step is worth its reward plus the value of the state it stopped in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum End {
     /// The episode reached an ending of its own: a game won, an exit found. Nothing follows.
     Terminated,

@@ -29,5 +29,8 @@ Sibling crates with the same shape: `~/Code/predict`, `~/Code/recommend`, `~/Cod
   the one `Agent`. `MonteCarlo` isn't step-wise.
 - The same settings and seed give the same result on every machine.
 - Errors instead of panics or silent NaN, for anything an environment can hand back.
+- One feature, `serde`, optional and off by default. Everything must build and pass both with
+  and without it; `just check` runs both, and CI's `Default features` job covers the build
+  without it.
 
 `just check` is the full gate.
