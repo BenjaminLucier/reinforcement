@@ -1,0 +1,77 @@
+# reinforcement
+
+Reinforcement learning for Rust.
+
+[API docs](https://docs.rs/reinforcement) ·
+[How it behaves](https://github.com/BenjaminLucier/reinforcement/tree/main/spec) ·
+[Changelog](CHANGELOG.md)
+
+> **Status:** early development, `0.0.x`. Every release may break the API.
+
+This crate is for traditional reinforcement learning: the methods that learn by trying actions and
+keeping count of how they turn out, with no neural networks. It is the sibling of
+[predict](https://predict.rs), which does machine learning on feature data, and
+[recommend](https://github.com/BenjaminLucier/recommend), which does recommender systems.
+
+## What's here
+
+- **`Environment`**, what an agent acts in: a state, the actions it allows, and a reward for each
+  step. Write your own with three methods.
+- **`Sarsa`**: learns the value of every state and action by acting. For environments with few
+  enough states to list.
+- **`Policy`**, what learning returns: it picks the action to take in a state. A `QTable` is one,
+  and so is any rule of your own.
+- **`evaluate`**: the average return of a policy over a number of episodes.
+- **`TicTacToe`**: an environment to try things on, against an opponent who plays at random.
+
+The same settings and seed give the same result on every machine. The only dependency is
+`thiserror`.
+
+## Example
+
+```rust
+use reinforcement::environments::TicTacToe;
+use reinforcement::{Environment, Learn, Policy, Sarsa, evaluate};
+
+fn main() -> reinforcement::Result<()> {
+    // The agent plays X. A win is worth 1, a draw 0 and a loss -1.
+    let mut game = TicTacToe::new();
+    let policy = Sarsa::new().with_episodes(50_000).learn(&mut game)?;
+
+    // Prints "mean return 0.977 over 10000 episodes".
+    println!("{}", evaluate(&policy, &mut game, 10_000)?);
+
+    // Ask it for a move.
+    let board = game.reset();
+    let free = game.actions(&board);
+    println!("it opens with cell {:?}", policy.act(&board, &free));
+    Ok(())
+}
+```
+
+[`examples/tic_tac_toe.rs`](examples/tic_tac_toe.rs) also plays a game and prints it:
+`cargo run --release --example tic_tac_toe`.
+
+## Roadmap
+
+- **More tabular methods:** Q-learning, expected SARSA, Monte Carlo control, n-step and
+  eligibility traces
+- **Planning:** value iteration and policy iteration, for environments whose rules are known
+- **Bandits:** epsilon-greedy, UCB and Thompson sampling
+- **More environments:** the gridworlds the textbooks use
+
+Deep reinforcement learning is out of scope.
+
+## Minimum Rust version
+
+Rust 1.88.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in this project by you, as defined in the
+Apache-2.0 license, shall be dual licensed as above, without any additional
+terms or conditions.

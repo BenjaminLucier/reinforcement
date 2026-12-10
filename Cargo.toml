@@ -1,0 +1,42 @@
+[package]
+name = "reinforcement"
+version = "0.0.1"
+edition = "2024"
+# The same as predict's and recommend's. The MSRV job checks it; raised only in its own commit.
+rust-version = "1.88"
+description = "Reinforcement learning for Rust."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/BenjaminLucier/reinforcement"
+keywords = ["reinforcement-learning", "rl", "sarsa", "machine-learning", "ml"]
+categories = ["science", "algorithms"]
+# The package is the library, its tests and examples, the README, the changelog and the licences.
+exclude = [
+    "/.github",
+    "/CLAUDE.md",
+    "/CODE_OF_CONDUCT.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/deny.toml",
+    "/justfile",
+    "/release-plz.toml",
+    "/spec",
+]
+
+[dependencies]
+thiserror = "2.0.21"
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+allow_attributes_without_reason = "warn"
+# Flags nearly every getter and constructor; `#[must_use]` goes where dropping the value
+# is a real bug (builders, guards, `Result`-like types), by judgment, not by count.
+must_use_candidate = "allow"

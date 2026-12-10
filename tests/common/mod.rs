@@ -1,0 +1,87 @@
+#![allow(dead_code, reason = "each test binary uses some of these")]
+
+use reinforcement::{Environment, Policy, Step};
+
+/// A corridor of squares numbered from 0. The agent starts on square 0, and the exit is the
+/// last square. Every step costs 1.
+pub(crate) struct Corridor {
+    pub(crate) length: u8,
+    pub(crate) position: u8,
+}
+
+impl Corridor {
+    pub(crate) fn new(length: u8) -> Self {
+        Self {
+            length,
+            position: 0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Move {
+    Left,
+    Right,
+}
+
+pub(crate) const MOVES: [Move; 2] = [Move::Left, Move::Right];
+
+impl Environment for Corridor {
+    type State = u8;
+    type Action = Move;
+
+    fn reset(&mut self) -> u8 {
+        self.position = 0;
+        0
+    }
+
+    fn actions(&self, _state: &u8) -> Vec<Move> {
+        MOVES.to_vec()
+    }
+
+    fn step(&mut self, action: &Move) -> Step<u8> {
+        match action {
+            Move::Left => self.position = self.position.saturating_sub(1),
+            Move::Right => self.position += 1,
+        }
+        Step {
+            state: self.position,
+            reward: -1.0,
+            done: self.position == self.length - 1,
+        }
+    }
+}
+
+/// One step, then the episode is over. Its reward and its actions are whatever it is given.
+pub(crate) struct OneStep {
+    pub(crate) reward: f64,
+    pub(crate) actions: Vec<u8>,
+}
+
+impl Environment for OneStep {
+    type State = ();
+    type Action = u8;
+
+    fn reset(&mut self) {}
+
+    fn actions(&self, _state: &()) -> Vec<u8> {
+        self.actions.clone()
+    }
+
+    fn step(&mut self, _action: &u8) -> Step<()> {
+        Step {
+            state: (),
+            reward: self.reward,
+            done: true,
+        }
+    }
+}
+
+/// Takes the action listed first.
+pub(crate) struct First;
+
+impl<S, A> Policy<S, A> for First {
+    fn act<'a>(&self, _state: &S, actions: &'a [A]) -> Option<&'a A> {
+        actions.first()
+    }
+}

@@ -1,0 +1,49 @@
+//! Reinforcement learning for Rust.
+//!
+//! **Early development:** every `0.0.x` release may break the API.
+//!
+//! An [`Environment`] is what an agent acts in. An algorithm is two types: its settings, which
+//! [`Learn`] by acting in an environment, and what learning returns, which is a [`Policy`]: it
+//! picks the action to take in a state.
+//!
+//! ```
+//! use reinforcement::environments::TicTacToe;
+//! use reinforcement::{Learn, Sarsa, evaluate};
+//!
+//! // The agent plays X, against an opponent who plays at random.
+//! let mut game = TicTacToe::new();
+//! let policy = Sarsa::new().with_episodes(20_000).learn(&mut game)?;
+//!
+//! // A win is worth 1, a draw 0 and a loss -1.
+//! let report = evaluate(&policy, &mut game, 1_000)?;
+//! assert!(report.mean_return > 0.8);
+//! # Ok::<(), reinforcement::ReinforcementError>(())
+//! ```
+//!
+//! [`Sarsa`] keeps a value for every state and action it meets, in a [`QTable`], so it is for
+//! environments with few enough states to list. [`evaluate`] measures how well a policy does.
+//!
+//! The same settings and seed give the same result on every machine.
+
+mod environment;
+pub mod environments;
+mod error;
+mod evaluate;
+mod learn;
+mod policy;
+mod q_table;
+mod random;
+mod sarsa;
+
+pub use environment::{Environment, Step};
+pub use error::{ReinforcementError, Result};
+pub use evaluate::{Evaluation, evaluate};
+pub use learn::Learn;
+pub use policy::Policy;
+pub use q_table::QTable;
+pub use sarsa::Sarsa;
+
+/// Compiles the README's example.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

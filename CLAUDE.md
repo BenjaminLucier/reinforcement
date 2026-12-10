@@ -1,0 +1,27 @@
+# reinforcement
+
+Traditional reinforcement learning in Rust: tabular methods and the environments to try them on.
+No deep learning. A published library, so the public API and semver matter.
+
+## Standards
+
+This repo follows the logos plugin (`~/Code/logos/plugin`). Load the skill before touching
+its area:
+
+- `logos:rust`: edition, lints, layout, errors.
+- `logos:open-source`: profile `rust-lib` (licences, CI, releases, GitHub settings).
+- `logos:conventions`: 100 columns, justfile recipe names.
+- `logos:testing`: what to test; the public API is tested in `tests/`, and `spec/` says how each
+  feature behaves.
+
+Sibling crates with the same shape: `~/Code/predict`, `~/Code/recommend`, `~/Code/evaluate`.
+
+## Rules of the crate
+
+- Few dependencies. Each one needs a reason written beside it in `Cargo.toml`.
+- An algorithm is two types: its settings, which `Learn`, and what learning returns, which is a
+  `Policy`.
+- The same settings and seed give the same result on every machine.
+- Errors instead of panics or silent NaN, for anything an environment can hand back.
+
+`just check` is the full gate.
