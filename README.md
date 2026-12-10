@@ -29,7 +29,11 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
 - **`Policy`**, what learning returns: it picks the action to take in a state. A `QTable` is one,
   and so is any rule of your own.
 - **`evaluate`**: the average return of a policy over a number of episodes.
-- **`TicTacToe`**: an environment to try things on, against an opponent who plays at random.
+
+Environments to try things on, in `reinforcement::environments`:
+
+- **`TicTacToe`**: against an opponent who plays at random.
+- **`CliffWalking`**: a grid where the shortest way runs along a cliff's edge.
 
 The same settings and seed give the same result on every machine. The only dependency is
 `thiserror`.
