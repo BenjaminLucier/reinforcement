@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.20](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.19...v0.0.20) - 2026-12-10
+
+### Added
+
+- add DoubleQLearning, against the maximization bias ([#39](https://github.com/BenjaminLucier/reinforcement/pull/39))
+
 ## [0.0.19](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.18...v0.0.19) - 2026-12-10
 
 ### Added
