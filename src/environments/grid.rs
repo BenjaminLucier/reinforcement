@@ -42,4 +42,24 @@ pub enum Direction {
 impl Direction {
     /// The four directions: up, right, down, left.
     pub const ALL: [Self; 4] = [Self::Up, Self::Right, Self::Down, Self::Left];
+
+    /// The direction a quarter turn to the left of this one.
+    pub(crate) fn turned_left(self) -> Self {
+        match self {
+            Self::Up => Self::Left,
+            Self::Left => Self::Down,
+            Self::Down => Self::Right,
+            Self::Right => Self::Up,
+        }
+    }
+
+    /// The direction a quarter turn to the right of this one.
+    pub(crate) fn turned_right(self) -> Self {
+        match self {
+            Self::Up => Self::Right,
+            Self::Right => Self::Down,
+            Self::Down => Self::Left,
+            Self::Left => Self::Up,
+        }
+    }
 }

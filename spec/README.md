@@ -11,3 +11,4 @@ Reinforcement learning for Rust.
 - [Cliff walking](cliff-walking.md): the shortest way against the safe way
 - [Windy gridworld](windy-gridworld.md): a goal reached by overshooting it
 - [Random walk](random-walk.md): nothing to decide, and values known exactly
+- [Frozen lake](frozen-lake.md): a crossing where a step can slip sideways
