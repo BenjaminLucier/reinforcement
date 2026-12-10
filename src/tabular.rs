@@ -2,7 +2,7 @@ use std::hash::Hash;
 
 use crate::q_table::value_in;
 use crate::random::Random;
-use crate::{End, Environment, QTable, ReinforcementError, Result, Schedule};
+use crate::{Agent, End, Environment, QTable, ReinforcementError, Result, Schedule};
 
 /// Which value of the next state a step learns from. It is the whole difference between the
 /// tabular methods here.
@@ -17,7 +17,8 @@ pub(crate) enum Target {
     Expected,
 }
 
-/// The settings the tabular methods share, and the loop that learns from them step by step.
+/// The settings the tabular methods share, and the loop that learns from them step by step
+/// through an [`Agent`].
 /// `MonteCarlo` and `NStepSarsa` share the settings and the helpers below, but have their own
 /// loops.
 #[derive(Debug, Clone, PartialEq)]
@@ -75,7 +76,7 @@ impl Settings {
     }
 
     /// Runs the episodes, moving the value of each action taken towards its reward plus the
-    /// `target` value of the state it led to.
+    /// `target` value of the state it led to. The loop a caller of [`Agent`] would write.
     pub(crate) fn learn<E>(
         &self,
         environment: &mut E,
@@ -86,65 +87,32 @@ impl Settings {
         E::State: Clone + Eq + Hash,
         E::Action: Clone + Eq + Hash,
     {
-        self.check()?;
-        let mut table = QTable::new(self.initial_value);
-        // How often each action was taken in each state, for a learning rate that goes by it.
-        let mut visits = QTable::new(0.0);
-        let mut random = Random::new(self.seed);
-
-        for episode in 0..self.episodes {
-            let epsilon = self.epsilon.at(episode);
-            let mut state = environment.reset();
-            let actions = actions_in(environment, &state)?;
-            let mut action = choose(&table, &state, &actions, epsilon, &mut random);
+        let mut agent = Agent::new(self, target)?;
+        for _ in 0..self.episodes {
+            let state = environment.reset();
+            let actions = environment.actions(&state);
+            let mut action = agent.start(state, &actions)?;
             loop {
                 let step = environment.step(&action);
-                if !step.reward.is_finite() {
-                    return Err(ReinforcementError::NonFiniteReward { value: step.reward });
-                }
-                let rate = self.rate(&mut visits, &state, &action, episode);
-                if step.end == Some(End::Terminated) {
-                    update(&mut table, &state, &action, rate, step.reward);
-                    break;
-                }
-                let actions = actions_in(environment, &step.state)?;
-                let next = match target {
-                    Target::Taken => {
-                        let next = choose(&table, &step.state, &actions, epsilon, &mut random);
-                        let ahead = table.value(&step.state, &next);
-                        let seen = step.reward + self.discount * ahead;
-                        update(&mut table, &state, &action, rate, seen);
-                        next
+                match step.end {
+                    Some(End::Terminated) => {
+                        agent.terminate(step.reward)?;
+                        break;
                     }
-                    Target::Best => {
-                        let row = table.row(&step.state);
-                        let ahead = actions
-                            .iter()
-                            .map(|action| value_in(row, action, table.initial()))
-                            .fold(f64::NEG_INFINITY, f64::max);
-                        let seen = step.reward + self.discount * ahead;
-                        update(&mut table, &state, &action, rate, seen);
-                        // Chosen after the update, which matters when a step leads back to the
-                        // state it left.
-                        choose(&table, &step.state, &actions, epsilon, &mut random)
+                    Some(End::Truncated) => {
+                        // Learned from as if the episode went on from the state it stopped in.
+                        let actions = environment.actions(&step.state);
+                        agent.truncate(step.reward, &step.state, &actions)?;
+                        break;
                     }
-                    Target::Expected => {
-                        let ahead = expected(&table, &step.state, &actions, epsilon);
-                        let seen = step.reward + self.discount * ahead;
-                        update(&mut table, &state, &action, rate, seen);
-                        choose(&table, &step.state, &actions, epsilon, &mut random)
+                    None => {
+                        let actions = environment.actions(&step.state);
+                        action = agent.step(step.reward, step.state, &actions)?;
                     }
-                };
-                if step.end.is_some() {
-                    // Cut short: the step has learned from the state it stopped in, as it
-                    // would have had the episode gone on.
-                    break;
                 }
-                state = step.state;
-                action = next;
             }
         }
-        Ok(table)
+        Ok(agent.into_table())
     }
 
     /// How far to move the value of `action` in `state` this time.
@@ -182,7 +150,7 @@ where
 /// The value of `state` under the way actions are chosen while learning: a random action
 /// `epsilon` of the time, and otherwise the one valued most. Tied actions have the same value,
 /// so how a tie is settled doesn't change it. `actions` isn't empty.
-fn expected<S, A>(table: &QTable<S, A>, state: &S, actions: &[A], epsilon: f64) -> f64
+pub(crate) fn expected<S, A>(table: &QTable<S, A>, state: &S, actions: &[A], epsilon: f64) -> f64
 where
     S: Eq + Hash,
     A: Eq + Hash,

@@ -26,6 +26,16 @@ pub enum ReinforcementError {
         value: f64,
     },
 
+    /// An [`Agent`](crate::Agent) was told what an action led to, but no episode was under way:
+    /// `start` comes first.
+    #[error("no episode under way: start one first")]
+    NoEpisode,
+
+    /// An [`Agent`](crate::Agent) was asked to start an episode while one was under way: end it
+    /// with `terminate` or `truncate` first.
+    #[error("an episode is under way: end it first")]
+    EpisodeUnderway,
+
     /// A [`Model`](crate::Model) that contradicts itself: a state listed twice, a transition
     /// to a state it doesn't list, or an action whose probabilities don't add up to 1.
     #[error("invalid model: {reason}")]
