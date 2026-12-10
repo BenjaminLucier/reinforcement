@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.18](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.17...v0.0.18) - 2026-12-10
+
+### Added
+
+- add Dyna-Q, with a model learned from experience ([#35](https://github.com/BenjaminLucier/reinforcement/pull/35))
+
 ## [0.0.17](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.16...v0.0.17) - 2026-12-10
 
 ### Added
