@@ -1,5 +1,5 @@
 use super::grid::{Cell, Direction};
-use crate::{End, Environment, Step};
+use crate::{End, Environment, Model, Step, Transition};
 
 /// Walk along the top of a cliff to the far end without falling off.
 ///
@@ -56,6 +56,16 @@ impl CliffWalking {
             && cell.column > Self::START.column
             && cell.column < Self::GOAL.column
     }
+
+    /// Where `action` from `cell` leads, and what it is worth.
+    fn moved(cell: Cell, action: Direction) -> (Cell, f64) {
+        let moved = cell.step(action, Self::ROWS, Self::COLUMNS);
+        if Self::is_cliff(moved) {
+            (Self::START, -100.0)
+        } else {
+            (moved, -1.0)
+        }
+    }
 }
 
 impl Default for CliffWalking {
@@ -83,17 +93,32 @@ impl Environment for CliffWalking {
     }
 
     fn step(&mut self, action: &Direction) -> Step<Cell> {
-        let moved = self.position.step(*action, Self::ROWS, Self::COLUMNS);
-        let (state, reward) = if Self::is_cliff(moved) {
-            (Self::START, -100.0)
-        } else {
-            (moved, -1.0)
-        };
+        let (state, reward) = Self::moved(self.position, *action);
         self.position = state;
         Step {
             state,
             reward,
             end: (state == Self::GOAL).then_some(End::Terminated),
         }
+    }
+}
+
+impl Model for CliffWalking {
+    /// Every cell but the cliff's, row by row from the top left.
+    fn states(&self) -> Vec<Cell> {
+        (0..Self::ROWS)
+            .flat_map(|row| (0..Self::COLUMNS).map(move |column| Cell::new(row, column)))
+            .filter(|&cell| !Self::is_cliff(cell))
+            .collect()
+    }
+
+    /// One transition: the moves are sure.
+    fn transitions(&self, state: &Cell, action: &Direction) -> Vec<Transition<Cell>> {
+        let (state, reward) = Self::moved(*state, *action);
+        vec![Transition {
+            probability: 1.0,
+            state,
+            reward,
+        }]
     }
 }

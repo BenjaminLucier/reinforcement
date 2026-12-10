@@ -19,7 +19,7 @@ fn episode(walk: &mut RandomWalk) -> Vec<Step<usize>> {
 #[test]
 fn it_starts_in_the_middle() {
     assert_eq!(RandomWalk::new().reset(), 3);
-    assert_eq!(RandomWalk::default().states(), 5);
+    assert_eq!(RandomWalk::default().n_states(), 5);
     assert_eq!(RandomWalk::new().with_states(19).reset(), 10);
     assert_eq!(RandomWalk::new().with_states(1).reset(), 1);
     // With an even number, the one left of the middle.

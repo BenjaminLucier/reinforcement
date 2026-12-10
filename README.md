@@ -28,9 +28,14 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
   a share each episode. An initial value above any return gets every action tried.
 - **`Policy`**, what learning returns: it picks the action to take in a state. A `QTable` is one,
   and so is any rule of your own.
+- **`Model`**, an environment whose rules can be read: where each action can lead, how likely
+  that is and what it is worth.
+- **`ValueIteration`** and **`PolicyIteration`**: work out the best way to act from a model,
+  without acting. They return a `QTable` too.
 - **`evaluate`**: the average return of a policy over a number of episodes.
 
-Environments to try things on, in `reinforcement::environments`:
+Environments to try things on, in `reinforcement::environments`. All but `TicTacToe` and
+`Blackjack` are models too:
 
 - **`TicTacToe`**: against an opponent who plays at random.
 - **`CliffWalking`**: a grid where the shortest way runs along a cliff's edge.
@@ -72,7 +77,6 @@ fn main() -> reinforcement::Result<()> {
 ## Roadmap
 
 - **More tabular methods:** Monte Carlo control, n-step and eligibility traces
-- **Planning:** value iteration and policy iteration, for environments whose rules are known
 - **Bandits:** epsilon-greedy, UCB and Thompson sampling
 - **More environments:** the gridworlds the textbooks use
 

@@ -1,6 +1,6 @@
 use super::grid::{Cell, Direction};
 use crate::random::Random;
-use crate::{End, Environment, Step};
+use crate::{End, Environment, Model, Step, Transition};
 
 /// One of the four places in a [`Taxi`] grid where a passenger waits or wants to go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -167,6 +167,37 @@ impl Taxi {
     }
 }
 
+impl Taxi {
+    /// Where `action` in `state` leads, and what it is worth.
+    fn outcome(state: TaxiState, action: TaxiAction) -> (TaxiState, f64) {
+        let TaxiState {
+            taxi,
+            passenger,
+            destination,
+        } = state;
+        let mut next = state;
+        let here = Landmark::ALL
+            .into_iter()
+            .find(|landmark| landmark.cell() == taxi);
+        let reward = match (action, passenger, here) {
+            (TaxiAction::Move(direction), _, _) => {
+                next.taxi = Self::moved(taxi, direction);
+                -1.0
+            }
+            (TaxiAction::PickUp, Passenger::At(landmark), Some(here)) if landmark == here => {
+                next.passenger = Passenger::InTaxi;
+                -1.0
+            }
+            (TaxiAction::DropOff, Passenger::InTaxi, Some(here)) => {
+                next.passenger = Passenger::At(here);
+                if here == destination { 20.0 } else { -1.0 }
+            }
+            (TaxiAction::PickUp | TaxiAction::DropOff, _, _) => -10.0,
+        };
+        (next, reward)
+    }
+}
+
 impl Default for Taxi {
     fn default() -> Self {
         Self::new()
@@ -202,33 +233,49 @@ impl Environment for Taxi {
     }
 
     fn step(&mut self, action: &TaxiAction) -> Step<TaxiState> {
-        let TaxiState {
-            taxi,
-            passenger,
-            destination,
-        } = self.state;
-        let here = Landmark::ALL
-            .into_iter()
-            .find(|landmark| landmark.cell() == taxi);
-        let reward = match (action, passenger, here) {
-            (TaxiAction::Move(direction), _, _) => {
-                self.state.taxi = Self::moved(taxi, *direction);
-                -1.0
-            }
-            (TaxiAction::PickUp, Passenger::At(landmark), Some(here)) if landmark == here => {
-                self.state.passenger = Passenger::InTaxi;
-                -1.0
-            }
-            (TaxiAction::DropOff, Passenger::InTaxi, Some(here)) => {
-                self.state.passenger = Passenger::At(here);
-                if here == destination { 20.0 } else { -1.0 }
-            }
-            (TaxiAction::PickUp | TaxiAction::DropOff, _, _) => -10.0,
-        };
+        let (state, reward) = Self::outcome(self.state, *action);
+        self.state = state;
         Step {
-            state: self.state,
+            state,
             reward,
-            end: self.state.is_delivered().then_some(End::Terminated),
+            end: state.is_delivered().then_some(End::Terminated),
         }
+    }
+}
+
+impl Model for Taxi {
+    /// All 500: by the taxi's row, then its column, then the passenger (at red, green, yellow,
+    /// blue or in the taxi), then the destination. Those with the passenger already delivered
+    /// are included.
+    fn states(&self) -> Vec<TaxiState> {
+        let passengers = Landmark::ALL
+            .map(Passenger::At)
+            .into_iter()
+            .chain([Passenger::InTaxi]);
+        let mut states = Vec::with_capacity(500);
+        for row in 0..Self::SIZE {
+            for column in 0..Self::SIZE {
+                for passenger in passengers.clone() {
+                    for destination in Landmark::ALL {
+                        states.push(TaxiState {
+                            taxi: Cell::new(row, column),
+                            passenger,
+                            destination,
+                        });
+                    }
+                }
+            }
+        }
+        states
+    }
+
+    /// One transition: nothing about a step is left to chance.
+    fn transitions(&self, state: &TaxiState, action: &TaxiAction) -> Vec<Transition<TaxiState>> {
+        let (state, reward) = Self::outcome(*state, *action);
+        vec![Transition {
+            probability: 1.0,
+            state,
+            reward,
+        }]
     }
 }

@@ -1,5 +1,5 @@
 use super::grid::{Cell, Direction};
-use crate::{End, Environment, Step};
+use crate::{End, Environment, Model, Step, Transition};
 
 /// How far up the wind blows in each column.
 const WIND: [usize; 10] = [0, 0, 0, 1, 1, 1, 2, 2, 1, 0];
@@ -57,6 +57,22 @@ impl WindyGridworld {
     pub fn wind(column: usize) -> usize {
         WIND.get(column).copied().unwrap_or(0)
     }
+
+    /// Where `action` from `cell` leads, wind and all.
+    fn moved(cell: Cell, action: Direction) -> Cell {
+        let Cell { row, column } = cell;
+        // The move and the wind are added up before the edges stop anything, so a move down
+        // against the bottom edge and a wind of one cancel out.
+        let down = usize::from(action == Direction::Down);
+        let up = usize::from(action == Direction::Up) + Self::wind(column);
+        let row = (row + down).saturating_sub(up).min(Self::ROWS - 1);
+        let column = match action {
+            Direction::Left => column.saturating_sub(1),
+            Direction::Right => (column + 1).min(Self::COLUMNS - 1),
+            Direction::Up | Direction::Down => column,
+        };
+        Cell::new(row, column)
+    }
 }
 
 impl Default for WindyGridworld {
@@ -84,22 +100,29 @@ impl Environment for WindyGridworld {
     }
 
     fn step(&mut self, action: &Direction) -> Step<Cell> {
-        let Cell { row, column } = self.position;
-        // The move and the wind are added up before the edges stop anything, so a move down
-        // against the bottom edge and a wind of one cancel out.
-        let down = usize::from(*action == Direction::Down);
-        let up = usize::from(*action == Direction::Up) + Self::wind(column);
-        let row = (row + down).saturating_sub(up).min(Self::ROWS - 1);
-        let column = match action {
-            Direction::Left => column.saturating_sub(1),
-            Direction::Right => (column + 1).min(Self::COLUMNS - 1),
-            Direction::Up | Direction::Down => column,
-        };
-        self.position = Cell::new(row, column);
+        self.position = Self::moved(self.position, *action);
         Step {
             state: self.position,
             reward: -1.0,
             end: (self.position == Self::GOAL).then_some(End::Terminated),
         }
+    }
+}
+
+impl Model for WindyGridworld {
+    /// Every cell, row by row from the top left.
+    fn states(&self) -> Vec<Cell> {
+        (0..Self::ROWS)
+            .flat_map(|row| (0..Self::COLUMNS).map(move |column| Cell::new(row, column)))
+            .collect()
+    }
+
+    /// One transition: the moves and the wind are sure.
+    fn transitions(&self, state: &Cell, action: &Direction) -> Vec<Transition<Cell>> {
+        vec![Transition {
+            probability: 1.0,
+            state: Self::moved(*state, *action),
+            reward: -1.0,
+        }]
     }
 }
