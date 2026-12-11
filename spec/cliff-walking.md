@@ -30,7 +30,8 @@ way one row further from the edge, in 15 steps. They learn the values of acting 
 ten at random, and next to the edge such a move can cost 100.
 
 A learned table's own way can go round in a loop early in learning, which never ends an episode.
-Wrap the environment in `TimeLimit` to evaluate it.
+`evaluate` cuts such an episode short at its cap of 10,000 steps; a `TimeLimit` of 100 cuts it
+sooner.
 
 `Sarsa` with a learning rate of 0.5, as in the book, gives a way that differs from seed to seed,
 sometimes one that loops. `ExpectedSarsa` gives the same 15 steps at either rate.

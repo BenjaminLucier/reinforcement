@@ -291,15 +291,25 @@ fn path(policy: &QTable<Cell, Direction>) -> Vec<Cell> {
 }
 
 #[test]
-fn on_the_cliff_it_finds_a_longer_way_than_sarsa() {
+fn on_the_cliff_it_finds_a_way_that_wanders() {
     let monte_carlo = MonteCarlo::new()
         .learn(&mut TimeLimit::new(CliffWalking::new(), 100))
         .unwrap();
-    let sarsa = Sarsa::new().learn(&mut CliffWalking::new()).unwrap();
+    let sarsa = Sarsa::new()
+        .learn(&mut TimeLimit::new(CliffWalking::new(), 100))
+        .unwrap();
     let (ours, theirs) = (path(&monte_carlo), path(&sarsa));
     assert_eq!(ours.last(), Some(&CliffWalking::GOAL));
-    // A way that wanders, against Sarsa's 15 steps one row from the edge.
-    assert_eq!((ours.len(), theirs.len()), (17, 15));
+    // Both take 17 steps under the same limit: Sarsa along the top row, this a way that wanders
+    // back down to the row by the edge before it is past the cliff.
+    assert_eq!((ours.len(), theirs.len()), (17, 17));
+    let by_the_edge = |cells: &[Cell]| {
+        cells
+            .iter()
+            .any(|cell| cell.row == 2 && (1..=10).contains(&cell.column))
+    };
+    assert!(by_the_edge(&ours), "{ours:?}");
+    assert!(!by_the_edge(&theirs), "{theirs:?}");
 
     // Every visit learns a way that goes round in a loop.
     let every = MonteCarlo::new()

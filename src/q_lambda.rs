@@ -23,6 +23,9 @@ use crate::{Agent, Environment, Learn, QTable, Result, Schedule};
 /// with few enough states to list.
 /// [`agent`](QLambda::agent) gives it to a caller who owns the loop, a step at a time.
 ///
+/// The traces and the cut, with their maths:
+/// [the book](https://benjaminlucier.github.io/reinforcement/eligibility-traces.html).
+///
 /// ```
 /// use reinforcement::environments::{TimeLimit, WindyGridworld};
 /// use reinforcement::{Learn, QLambda, evaluate};

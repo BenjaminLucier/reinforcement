@@ -21,9 +21,10 @@ the next state, and learns from the reward plus the discounted value Q2 gives th
 mirror. The table that picks the action and the table that values it don't share their luck, so
 the value isn't pulled up by the pick.
 
-What it shows and returns is one `QTable`, the mean of the two. Acting greedily on the mean is
-acting greedily on the sum, which is what it chooses by while learning. The mean is on the scale
-of returns, so its values compare with those of the other learners and of `ValueIteration`.
+What it shows and returns is one `QTable`, the mean of the two, which is also what it chooses by
+while learning. Acting greedily on the mean picks the same actions as on the sum, but the mean is
+on the scale of returns, so its values compare with those of the other learners and of
+`ValueIteration`.
 
 `agent` returns an `Agent` the caller drives a step at a time: see
 [Step-wise learning](step-wise.md). `learn` is that agent driven through the environment, so the

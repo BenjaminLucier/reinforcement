@@ -2,6 +2,7 @@
 
 Reinforcement learning for Rust.
 
+[Book](https://benjaminlucier.github.io/reinforcement/) ·
 [API docs](https://docs.rs/reinforcement) ·
 [How it behaves](https://github.com/BenjaminLucier/reinforcement/tree/main/spec) ·
 [Changelog](CHANGELOG.md)
@@ -10,8 +11,8 @@ Reinforcement learning for Rust.
 
 This crate is for traditional reinforcement learning: the methods that learn by trying actions and
 keeping count of how they turn out, with no neural networks. It is the sibling of
-[predict](https://predict.rs), which does machine learning on feature data, and
-[recommend](https://github.com/BenjaminLucier/recommend), which does recommender systems.
+[predict](https://benjaminlucier.github.io/predict/), which does machine learning on feature
+data, and [recommend](https://github.com/BenjaminLucier/recommend), which does recommender systems.
 
 ## What's here
 
@@ -53,7 +54,9 @@ keeping count of how they turn out, with no neural networks. It is the sibling o
   without acting. They return a `QTable` too. `DynaQ` plans as well, but from what it has seen,
   with no model given.
 - **`evaluate`**: how well a policy does over a number of episodes: the mean return with its
-  standard error, the spread and range of the returns, and how long the episodes are.
+  standard error, the spread and range of the returns, and how long the episodes are. An episode
+  is cut short at 10,000 steps, so a policy that loops can't make it hang; `Evaluator` sets
+  another cap.
 - **Bandits**, in `reinforcement::bandits`: which of a few arms to pull, learned one pull at a
   time. They are asked for an arm and told what it paid, so they fit a web request as well as a
   simulation. `EpsilonGreedy`, `Ucb1` and `ThompsonSampling`, and `BernoulliArms` to try them

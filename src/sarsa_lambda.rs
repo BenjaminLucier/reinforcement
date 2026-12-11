@@ -19,6 +19,9 @@ use crate::{Agent, Environment, Learn, QTable, Result, Schedule};
 /// keeps a table of every state it meets, so it is for environments with few enough states to
 /// list. [`agent`](SarsaLambda::agent) gives it to a caller who owns the loop, a step at a time.
 ///
+/// The traces, with their maths:
+/// [the book](https://benjaminlucier.github.io/reinforcement/eligibility-traces.html).
+///
 /// ```
 /// use reinforcement::environments::{TimeLimit, WindyGridworld};
 /// use reinforcement::{Learn, SarsaLambda, evaluate};

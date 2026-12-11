@@ -12,6 +12,9 @@ use crate::{Agent, Environment, Learn, QTable, Result, Schedule};
 /// a lot. It keeps a table of every state it meets, so it is for environments with few enough
 /// states to list.
 ///
+/// The update, with its maths, and on-policy against off-policy learning:
+/// [the book](https://benjaminlucier.github.io/reinforcement/sarsa-q-learning.html#on-policy-and-off-policy).
+///
 /// ```
 /// use reinforcement::environments::TicTacToe;
 /// use reinforcement::{Learn, QLearning, evaluate};
