@@ -58,9 +58,10 @@ repeat a state, and the cards don't change. With 300,000 hands it learns play wo
 gets -0.048.
 
 Where episodes are long and the first ones wander, it is slow. On the cliff under a limit of 100,
-the default settings learn a way of 17 steps that wanders, where `Sarsa` learns 15; another seed
-learns a loop. On the taxi under Gymnasium's limit of 200, it gets a mean return of -82 after the
-default 10,000 episodes, with a third of the passengers not delivered, and -10.7 after 50,000.
-`Sarsa` gets about 7.9 after 10,000 and delivers them all. An average of returns keeps the poor
+the default settings learn a way of 17 steps that wanders, up to the top row and back down to the
+edge; another seed learns a loop. `Sarsa` under the same limit also takes 17 steps, but along the
+top row, as far from the edge as it can be. On the taxi under Gymnasium's limit of 200, it gets a
+mean return of -82 after the default 10,000 episodes, with a third of the passengers not
+delivered, and -10.7 after 50,000. `Sarsa` gets about 7.9 after 10,000 and delivers them all. An average of returns keeps the poor
 returns of the early episodes, when the policy was worse, for as long as it learns. A constant
 learning rate of 0.1 forgets them, and does a little better on the taxi, -67 after 10,000.

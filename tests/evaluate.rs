@@ -4,7 +4,7 @@ mod common;
 
 use common::{Corridor, Endless, First, Move, OneStep, Scripted};
 use reinforcement::environments::{FrozenLake, Recorder, TimeLimit};
-use reinforcement::{End, Plan, Policy, ReinforcementError, ValueIteration, evaluate};
+use reinforcement::{End, Evaluator, Plan, Policy, ReinforcementError, ValueIteration, evaluate};
 
 /// Always goes right.
 struct Right;
@@ -124,6 +124,85 @@ fn the_report_names_the_episodes_truncated_when_there_are_any() {
         "mean return 4.000 ± 0.000 over 10 episodes, from 4.000 to 4.000, 4.0 steps on average, \
          10 truncated"
     );
+}
+
+#[test]
+fn the_report_of_one_episode_says_episode() {
+    let report = evaluate(&Right, &mut Corridor::new(5), 1).unwrap();
+    assert_eq!(
+        report.to_string(),
+        "mean return -4.000 ± 0.000 over 1 episode, from -4.000 to -4.000, 4.0 steps on average"
+    );
+}
+
+#[test]
+fn a_policy_that_loops_is_cut_short_at_the_default_cap() {
+    // Going left never reaches the exit, so with no cap this would never return.
+    let report = evaluate(&First, &mut Corridor::new(3), 4).unwrap();
+    assert_eq!(report.truncated, 4);
+    assert_eq!(report.mean_length, 10_000.0);
+    assert_eq!(report.mean_return, -10_000.0);
+    assert_eq!(Evaluator::new(), Evaluator::default());
+    assert_eq!(Evaluator::new(), Evaluator::new().with_max_steps(10_000));
+}
+
+#[test]
+fn the_cap_can_be_changed() {
+    let report = Evaluator::new()
+        .with_max_steps(7)
+        .evaluate(&First, &mut Endless, 3)
+        .unwrap();
+    assert_eq!(report.episodes, 3);
+    assert_eq!(report.truncated, 3);
+    assert_eq!(report.mean_return, 7.0);
+    assert_eq!(report.mean_length, 7.0);
+}
+
+#[test]
+fn only_the_episodes_that_reach_the_cap_are_cut_short() {
+    // One step, then five: the second is cut short at three.
+    let episodes = vec![vec![1.0], vec![1.0; 5]];
+    let report = Evaluator::new()
+        .with_max_steps(3)
+        .evaluate(&First, &mut Scripted::new(episodes), 2)
+        .unwrap();
+    assert_eq!(report.truncated, 1);
+    assert_eq!((report.lowest_return, report.highest_return), (1.0, 3.0));
+    assert_eq!(report.mean_length, 2.0);
+}
+
+#[test]
+fn an_ending_on_the_last_step_allowed_stays_an_ending() {
+    // Two steps to the exit, and a cap of two.
+    let report = Evaluator::new()
+        .with_max_steps(2)
+        .evaluate(&Right, &mut Corridor::new(3), 5)
+        .unwrap();
+    assert_eq!(report.truncated, 0);
+    assert_eq!(report.mean_return, -2.0);
+}
+
+#[test]
+fn a_time_limit_and_the_cap_on_the_same_step_count_once() {
+    let report = Evaluator::new()
+        .with_max_steps(4)
+        .evaluate(&First, &mut TimeLimit::new(Endless, 4), 10)
+        .unwrap();
+    assert_eq!(report.truncated, 10);
+    assert_eq!(report.mean_length, 4.0);
+}
+
+#[test]
+fn a_cap_of_no_steps_is_refused() {
+    assert!(matches!(
+        Evaluator::new()
+            .with_max_steps(0)
+            .evaluate(&Right, &mut Corridor::new(5), 1),
+        Err(ReinforcementError::InvalidParameter {
+            name: "max_steps",
+            ..
+        })
+    ));
 }
 
 #[test]

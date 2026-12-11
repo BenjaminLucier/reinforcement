@@ -15,15 +15,18 @@ use crate::{Agent, Environment, Learn, QTable, Result, Schedule};
 /// other table's value of that action. The two tables' errors are independent, so the choice
 /// and the value don't share their luck.
 ///
-/// It acts, with its random actions, on the sum of the two tables, and what it returns is their
-/// mean: the same choices, and values on the scale of returns, to compare with what other
-/// learners or [`ValueIteration`](crate::ValueIteration) give. Each table is updated about half
-/// as often as Q-learning's one, so where there is no noise to mislead it, it learns more slowly
-/// per step. It is van Hasselt's double Q-learning (2010), as in Sutton and Barto, section 6.7.
+/// It acts, with its random actions, on the mean of the two tables, and what it returns is that
+/// mean: values on the scale of returns, to compare with what other learners or
+/// [`ValueIteration`](crate::ValueIteration) give. Each table is updated about half as often as
+/// Q-learning's one, so where there is no noise to mislead it, it learns more slowly per step. It
+/// is van Hasselt's double Q-learning (2010), as in Sutton and Barto, section 6.7.
 ///
 /// It keeps three tables of every state it meets, the two and their mean, so it is for
 /// environments with few enough states to list. [`agent`](DoubleQLearning::agent) gives it to a
 /// caller who owns the loop, a step at a time.
+///
+/// The maximization bias and the update, with their maths:
+/// [the book](https://benjaminlucier.github.io/reinforcement/double-q-learning.html#the-maximization-bias).
 ///
 /// ```
 /// use reinforcement::environments::CliffWalking;

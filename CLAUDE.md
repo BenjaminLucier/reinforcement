@@ -29,8 +29,28 @@ Sibling crates with the same shape: `~/Code/predict`, `~/Code/recommend`, `~/Cod
   the one `Agent`. `MonteCarlo` isn't step-wise.
 - The same settings and seed give the same result on every machine.
 - Errors instead of panics or silent NaN, for anything an environment can hand back.
+- Learners trust every episode to end: `TimeLimit` cuts one short. `evaluate` caps an episode at
+  10,000 steps (`Evaluator::with_max_steps` changes it) and counts one cut there as truncated.
 - One feature, `serde`, optional and off by default. Everything must build and pass both with
   and without it; `just check` runs both, and CI's `Default features` job covers the build
   without it.
+
+## Documentation
+
+- Docs and code change together: a change to behaviour, naming or design updates the book in
+  `docs/` in the same commit.
+- The book describes what's in the repository, not plans.
+- `spec/` says how each feature behaves, rule by rule, for maintainers and the tests. The book
+  explains it for users. Use the spec as source material for the book; don't copy it.
+- Code shown in the book lives in `examples/`, pulled in with `{{#rustdoc_include}}` and
+  `// ANCHOR:` comments, and each example `assert!`s what its page says. Examples run offline,
+  in seconds, with fixed seeds.
+- Maths in the book: `$...$` inline and `$$...$$` for display, rendered at build time by
+  mdbook-katex, in the notation of the introduction; diagrams in Mermaid. Rustdoc has no maths,
+  so doc comments use plain notation and link to the book.
+- Links: book pages link to each other relatively; book to API docs uses docs.rs
+  (`https://docs.rs/reinforcement/latest/reinforcement/...`); rustdoc to book uses
+  `https://benjaminlucier.github.io/reinforcement/...`.
+- `mdbook build docs` builds it; invalid TeX fails the build, and broken links show as warnings.
 
 `just check` is the full gate.

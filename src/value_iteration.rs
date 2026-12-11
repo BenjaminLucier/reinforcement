@@ -11,6 +11,9 @@ use crate::{Model, Plan, QTable, Result};
 /// by more than the tolerance. What it returns is the table of what each action is worth by
 /// those values, which as a [`Policy`](crate::Policy) takes the best.
 ///
+/// The Bellman optimality equation it solves:
+/// [the book](https://benjaminlucier.github.io/reinforcement/planning.html#value-iteration).
+///
 /// ```
 /// use reinforcement::environments::{CliffWalking, Direction};
 /// use reinforcement::{Plan, Policy, ValueIteration};

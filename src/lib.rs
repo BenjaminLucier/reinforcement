@@ -2,6 +2,9 @@
 //!
 //! **Early development:** every `0.0.x` release may break the API.
 //!
+//! [The book](https://benjaminlucier.github.io/reinforcement/) explains each method, with its
+//! maths, and when it fails.
+//!
 //! An [`Environment`] is what an agent acts in. An algorithm is two types: its settings, which
 //! [`Learn`] by acting in an environment, and what learning returns, which is a [`Policy`]: it
 //! picks the action to take in a state.
@@ -34,9 +37,9 @@
 //! `MonteCarlo` can learn a step at a time instead: `agent` on their settings returns an
 //! [`Agent`], told each state and reward as it comes and asked for each action.
 //!
-//! [`evaluate`] measures how well a policy does. A
-//! [`Recorder`](environments::Recorder) records the episodes played through an environment, so
-//! learning can be watched as a learning curve.
+//! [`evaluate`] measures how well a policy does, cutting an episode short at a cap on its steps
+//! that [`Evaluator`] can change. A [`Recorder`](environments::Recorder) records the episodes
+//! played through an environment, so learning can be watched as a learning curve.
 //!
 //! An environment whose rules can be read is a [`Model`]. [`ValueIteration`] and
 //! [`PolicyIteration`] [`Plan`] from it, working out the best way to act without acting.
@@ -91,7 +94,7 @@ pub use double_q_learning::DoubleQLearning;
 pub use dyna_q::DynaQ;
 pub use environment::{End, Environment, Step};
 pub use error::{ReinforcementError, Result};
-pub use evaluate::{Evaluation, evaluate};
+pub use evaluate::{Evaluation, Evaluator, evaluate};
 pub use expected_sarsa::ExpectedSarsa;
 pub use learn::Learn;
 pub use model::{Model, Transition};
