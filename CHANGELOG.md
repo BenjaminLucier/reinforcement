@@ -8,6 +8,12 @@ the commit history.
 
 ## [Unreleased]
 
+## [0.0.22](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.21...v0.0.22) - 2026-12-11
+
+### Added
+
+- a book, and evaluate cuts an episode short at 10,000 steps ([#43](https://github.com/BenjaminLucier/reinforcement/pull/43))
+
 ## [0.0.21](https://github.com/BenjaminLucier/reinforcement/compare/v0.0.20...v0.0.21) - 2026-12-10
 
 ### Added
